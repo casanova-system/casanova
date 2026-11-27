@@ -722,9 +722,48 @@ code, kbd, samp, pre,
     line-height: 1.2;
     margin-top: 0.35rem;
     color: var(--kpi-color, var(--cv-blue));
+    font-variant-numeric: tabular-nums;
 }
 
 /* Painéis de gráfico */
+/* KPIs de peso: destaque máximo na tela de rastreio */
+.kpi-peso {
+    position: relative;
+    padding: 0.9rem 1.1rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--kpi-color) 35%, var(--cv-line));
+    background: linear-gradient(135deg,
+                color-mix(in srgb, var(--kpi-color) 12%, var(--cv-surface)) 0%,
+                var(--cv-surface) 100%);
+    box-shadow: var(--cv-shadow-md);
+}
+.kpi-peso::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 4px;
+    background: var(--kpi-color);
+    border-radius: 0 0 var(--cv-radius) var(--cv-radius);
+}
+.kpi-peso .kpi-label {
+    font-size: 0.85rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+}
+.kpi-peso .kpi-label i { color: var(--kpi-color); font-size: 1rem; }
+.kpi-peso .kpi-value {
+    font-size: clamp(2rem, 3vw, 3.2rem);
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1.05;
+    color: var(--kpi-color);
+    margin-top: 0.35rem;
+}
+.kpi-unidade {
+    font-size: 0.45em;
+    font-weight: 800;
+    opacity: 0.75;
+    margin-left: 0.25rem;
+}
 .chart-panel {
     border: 1px solid var(--cv-line);
     border-radius: var(--cv-radius);
@@ -809,6 +848,199 @@ code, kbd, samp, pre,
     position: relative;
     height: 200px;
     margin-top: 0.6rem;
+}
+
+/* Botão minimizar/expandir gráficos (Rastreio de Produção) */
+.btn-charts-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--cv-line-strong);
+    border-radius: 999px;
+    background: var(--cv-surface);
+    color: var(--cv-text-muted);
+    font-family: var(--cv-font);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: var(--cv-shadow-xs);
+    transition: color var(--cv-dur) var(--cv-ease),
+                border-color var(--cv-dur) var(--cv-ease);
+}
+.btn-charts-toggle:hover {
+    color: var(--cv-blue);
+    border-color: var(--cv-blue);
+}
+.btn-charts-toggle:focus-visible {
+    outline: 2px solid var(--cv-blue);
+    outline-offset: 2px;
+}
+[data-bs-theme="dark"] .btn-charts-toggle:hover { color: var(--cv-accent); }
+
+/* Quando os gráficos são minimizados, a tabela ganha o espaço liberado */
+#painelRastreio.graficos-minimizados #cardLista {
+    flex-grow: 1;
+    margin-bottom: 0;
+}
+
+/* Texto grande e legível na lista do Rastreio de Produção.
+   Sem reticências (...), sem monospace e sem fonte pequena. */
+.tabela-rastreio {
+    font-size: 1rem;
+    line-height: 1.5;
+}
+.tabela-rastreio thead th {
+    font-size: 0.9rem;
+}
+.tabela-rastreio tbody td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    font-variant-numeric: tabular-nums;
+}
+.tabela-rastreio .badge {
+    font-size: 0.9rem;
+    padding: 0.4em 0.7em;
+    white-space: normal;
+}
+
+/* ==========================================================================
+   DETALHE DO RASTREIO (rastreio_op.html) — layout arejado e legível
+   ========================================================================== */
+
+.detalhe-topo {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 1.1rem 1.35rem;
+    border: 1px solid var(--cv-line);
+    border-radius: var(--cv-radius-lg);
+    background: linear-gradient(135deg, var(--cv-blue-soft) 0%, var(--cv-surface) 100%);
+    box-shadow: var(--cv-shadow-sm);
+}
+.detalhe-topo .breadcrumb { font-size: 0.85rem; }
+.detalhe-titulo-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    color: var(--cv-text-muted);
+}
+.detalhe-titulo-numero {
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1.15;
+    margin: 0.15rem 0;
+    color: var(--cv-blue);
+    font-variant-numeric: tabular-nums;
+}
+[data-bs-theme="dark"] .detalhe-titulo-numero { color: var(--cv-accent); }
+.detalhe-subtitulo { font-size: 0.95rem; color: var(--cv-text-muted); }
+
+/* KPIs do detalhe */
+.detalhe-kpi {
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--cv-line);
+    border-left: 4px solid var(--kpi-color, var(--cv-blue));
+    border-radius: var(--cv-radius);
+    background: var(--cv-surface);
+    box-shadow: var(--cv-shadow-sm);
+    height: 100%;
+}
+.detalhe-kpi-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--cv-text-muted);
+    margin-bottom: 0.35rem;
+}
+.detalhe-kpi-valor {
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--cv-text);
+    font-variant-numeric: tabular-nums;
+}
+.detalhe-kpi-valor .status-badge { font-size: 0.9rem; }
+
+/* Dados técnicos: grade de rótulo/valor */
+.detalhe-dados {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 0.6rem 1rem;
+}
+.detalhe-dado {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.5rem 0.65rem;
+    border-radius: var(--cv-radius-sm);
+    background: var(--cv-surface-2);
+    min-width: 0;
+}
+.detalhe-dado span {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: var(--cv-text-muted);
+}
+.detalhe-dado strong {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--cv-text);
+    overflow-wrap: anywhere;
+}
+.detalhe-produto {
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--cv-text);
+}
+
+/* Mesa que produziu a OP — destaque forte, sempre legível nos dois temas */
+.badge-mesa-lista {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    background: #7c3aed;
+    color: #ffffff;
+    font-family: var(--cv-font);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    line-height: 1.2;
+    white-space: nowrap;
+    box-shadow: 0 1px 3px rgba(124, 58, 237, 0.35);
+}
+
+/* Histórico legível — fonte grande, nada minúsculo */
+.rastreio-historico { font-size: 1.05rem; }
+.rastreio-historico thead th {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--cv-text-muted);
+    white-space: nowrap;
+    border-bottom: 1px solid var(--cv-line);
+}
+.rastreio-historico tbody td {
+    font-size: 1.05rem;
+    vertical-align: middle;
+    border-color: var(--cv-line);
+}
+.rastreio-historico .badge { font-size: 1rem; }
+
+@media (max-width: 575.98px) {
+    .detalhe-titulo-numero { font-size: 1.5rem; }
+    .detalhe-topo { padding: 0.9rem 1rem; }
+    .detalhe-dados { grid-template-columns: 1fr 1fr; }
 }
 
 /* Estado "filtro ativo" na barra de filtros */
@@ -1397,6 +1629,166 @@ body.redimensionando-coluna {
     background: var(--cv-surface-2);
     color: var(--cv-text);
 }
+
+/* --- Selects da barra de filtros em linha com wrap --- */
+.filtros-selects {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+@media (max-width: 1199px) {
+    .filtros-selects {
+        order: 3;
+        width: 100%;
+        margin-top: 0.25rem;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   13b. RASTREIO — Toolbar & Seções Colapsíveis
+   -------------------------------------------------------------------------- */
+.rastreio-toolbar {
+    background: var(--cv-surface);
+    border: 1px solid var(--cv-line);
+    border-radius: 10px;
+    padding: 0.5rem 0.75rem;
+    box-shadow: var(--shadow-sm, 0 1px 3px rgba(15,23,42,0.06));
+}
+.rastreio-toolbar .btn-group-sm .btn {
+    padding: 0.35rem 0.75rem;
+    font-size: 0.78rem;
+}
+.rastreio-toolbar .btn-outline-primary.active {
+    background: var(--cv-blue);
+    border-color: var(--cv-blue);
+    color: #fff;
+}
+.rastreio-toolbar .btn-outline-secondary {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.78rem;
+}
+
+.rastreio-section {
+    transition: max-height 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.25s ease,
+                margin 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+                padding 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow: hidden;
+    max-height: 5000px;
+    opacity: 1;
+    margin-bottom: 1rem;
+}
+.rastreio-section.collapsed {
+    max-height: 0;
+    opacity: 0;
+    margin-bottom: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    pointer-events: none;
+}
+
+@media (max-width: 767px) {
+    .charts-section:not([data-user-preference="true"]) {
+        max-height: 0;
+        opacity: 0;
+        margin-bottom: 0;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+    .charts-section:not([data-user-preference="true"]) + .filtros-bar {
+        margin-top: 0.5rem;
+    }
+}
+
+.rastreio-toolbar .btn {
+    transition: all 0.2s ease;
+}
+.rastreio-toolbar .btn:hover {
+    transform: translateY(-1px);
+}
+
+/* ===== RASTREIO — Badges melhorados para Setor/Tempo/Status ===== */
+.badge-setor {
+    background-color: #0b3882 !important;
+    color: #fff !important;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 6px rgba(11, 56, 130, 0.3);
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+.badge-setor:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(11, 56, 130, 0.4);
+}
+.badge-setor i {
+    font-size: 1em;
+}
+
+.badge-tempo {
+    background-color: #d97706 !important;
+    color: #1f1f1f !important;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 6px rgba(217, 119, 6, 0.3);
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+.badge-tempo:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.4);
+}
+.badge-tempo i {
+    font-size: 1em;
+}
+
+.badge-status {
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+.badge-status.bg-success {
+    background-color: #16a34a !important;
+    color: #fff !important;
+    box-shadow: 0 2px 6px rgba(22, 163, 74, 0.3);
+}
+.badge-status.bg-success:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.4);
+}
+.badge-status.bg-info {
+    background-color: #0891b2 !important;
+    color: #fff !important;
+    box-shadow: 0 2px 6px rgba(8, 145, 178, 0.3);
+}
+.badge-status.bg-info:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(8, 145, 178, 0.4);
+}
+.badge-status.bg-warning {
+    background-color: #d97706 !important;
+    color: #1f1f1f !important;
+    box-shadow: 0 2px 6px rgba(217, 119, 6, 0.3);
+}
+.badge-status.bg-warning:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.4);
+}
+.badge-status i {
+    font-size: 1em;
+}
+
+/* Badge da mesa dentro do setor */
+.badge-setor .badge.bg-info {
+    background-color: #0891b2 !important;
+    color: #fff !important;
+}
+
+/* Melhoria geral: badges na tabela com hover suave */
+.table .badge {
+    transition: all 0.15s ease;
+}
+
+/* ===== FIM: RASTREIO Badges ===== */
 
 /* --------------------------------------------------------------------------
    14. ACESSIBILIDADE — MOVIMENTO REDUZIDO
@@ -2286,20 +2678,8 @@ body.mobile-menu-open {
 /* -------------------------------------------------------------------------- */
 /* 18c. HISTÓRICO DE MOVIMENTAÇÕES — tabela mais legível                       */
 /* -------------------------------------------------------------------------- */
-.rastreio-historico thead th {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    text-transform: uppercase;
-    color: var(--cv-text-muted);
-    white-space: nowrap;
-    border-bottom: 1px solid var(--cv-line);
-}
-.rastreio-historico tbody td {
-    font-size: 0.82rem;
-    vertical-align: middle;
-    border-color: var(--cv-line);
-}
+/* Regras antigas de tamanho removidas: o histórico agora usa as regras
+   do bloco "DETALHE DO RASTREIO" acima (1.05rem nas células, 0.95rem no cabeçalho). */
 
 @media (max-width: 575.98px) {
     .rastreio-setor-nome { font-size: 1.35rem; }

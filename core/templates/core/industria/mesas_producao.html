@@ -1,0 +1,545 @@
+{% extends 'core/base.html' %}
+{% load static rastreio_extras %}
+
+{% block content %}
+<div class="mesas-tv-wrap" id="mesasWrap">
+
+    <!-- Header compacto (altura fixa) -->
+    <header class="mesas-tv-header">
+        <div class="mesas-tv-title">
+            <i class="fa-solid fa-table-cells me-2"></i>
+            <span>Mesas de Produção</span>
+            <span class="mesas-tv-teste">(em fase de teste)</span>
+        </div>
+        <div class="mesas-tv-date">
+            <i class="fa-regular fa-calendar me-1"></i>
+            <span id="tvDate">{{ hoje|date:"l, d/m/Y" }}</span>
+            <span class="ms-3" id="tvTime">--:--:--</span>
+        </div>
+        <div class="mesas-tv-refresh">
+            <i class="fa-solid fa-rotate-right spin me-1" id="refreshIcon"></i>
+            <span>Atualiza em <strong id="countdown">{{ auto_refresh_seconds }}</strong>s</span>
+        </div>
+    </header>
+
+    <!-- Meta mensal compacta (altura fixa) -->
+    <section class="meta-mensal-section">
+        <div class="meta-header">
+            <div class="meta-destaque">
+                <span class="meta-destaque-label"><i class="fa-solid fa-bullseye me-2"></i>Meta Mensal</span>
+                <span class="meta-destaque-valor">25.000 kg</span>
+                <span class="meta-destaque-pct">{{ perc_meta_geral|floatformat:2 }}% atingido</span>
+            </div>
+            <div class="meta-kpis">
+                <div class="meta-kpi meta-produzido">
+                    <span class="meta-label">Total Produzido pelas Mesas</span>
+                    <span class="meta-value">{{ total_produzido_geral|moeda }} kg</span>
+                </div>
+                <div class="meta-kpi meta-a-realizar">
+                    <span class="meta-label">A Realizar</span>
+                    <span class="meta-value">{{ total_a_realizar_geral|moeda }} kg</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Grid de mesas: ocupa toda a altura disponível, sem rolagem da página -->
+    <main class="mesas-tv-grid" id="mesasGrid">
+        {% for mesa in mesas_list %}
+        <section class="mesa-card mesa-{{ mesa.numero }} {% if mesa.tem_ops_andamento %}mesa-ativa{% endif %}" data-mesa="{{ mesa.numero }}">
+            <div class="mesa-titulo">{% if mesa.numero == 8 %}ACM{% else %}MESA {{ mesa.numero }}{% endif %}<span class="mesa-lider-badge"><i class="fa-solid fa-crown"></i> NA FRENTE</span></div>
+
+            <div class="mesa-simples">
+                <div class="mesa-dado mesa-dado-peso">
+                    <span class="mesa-dado-label">PESO</span>
+                    <span class="mesa-dado-valor">{{ mesa.produzido_kg|moeda }} <small>kg</small></span>
+                </div>
+                <div class="mesa-dado">
+                    <span class="mesa-dado-label">META</span>
+                    <span class="mesa-dado-valor">{{ mesa.meta_kg|moeda }} <small>kg</small></span>
+                </div>
+                <div class="mesa-dado mesa-dado-pct">
+                    <span class="mesa-dado-valor">{{ mesa.perc_meta|floatformat:2 }}%</span>
+                </div>
+            </div>
+
+            {% if mesa.numero == 8 %}
+            <div class="mesa-em-desenvolvimento">EM DESENVOLVIMENTO</div>
+            {% endif %}
+        </section>
+        {% endfor %}
+    </main>
+
+    <!-- Relógio (substitui o gráfico de produção por mesa) -->
+    <section class="mesas-relogio-section" id="relogioSection">
+        <div class="relogio-display" id="relogioDisplay">00:00:00</div>
+    </section>
+
+
+</div>
+
+<style>
+/* ========================================================================
+   MESAS DE PRODUÇÃO — TV 50" (1920x1080). Layout 100% fit-to-screen:
+   nenhuma rolagem da página; só a lista interna de OPs rola se necessário.
+   Usa tokens --cv-* para acompanhar tema claro/escuro.
+   ======================================================================== */
+.mesas-tv-wrap {
+    position: fixed;
+    inset: 56px 0 0 0;              /* abaixo da topbar do base.html */
+    display: flex;
+    flex-direction: column;
+    background: var(--cv-surface-2, #f8fafc);
+    color: var(--cv-text, #1e293b);
+    overflow: hidden;               /* nada de scroll na página */
+}
+
+.mesas-tv-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 1.25rem;
+    background: var(--cv-surface, #fff);
+    border-bottom: 1px solid var(--cv-line, #e2e8f0);
+    flex: 0 0 auto;
+}
+.mesas-tv-title {
+    font-size: clamp(1.1rem, 1.6vw, 1.6rem);
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    color: var(--cv-text, #1e293b);
+}
+.mesas-tv-title i { color: var(--cv-blue, #0b3882); }
+.mesas-tv-teste {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(217, 119, 6, 0.12);
+    border: 1px solid rgba(217, 119, 6, 0.35);
+    color: #b45309;
+    font-size: clamp(0.6rem, 0.85vw, 0.9rem);
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    white-space: nowrap;
+}
+[data-bs-theme="dark"] .mesas-tv-teste { color: #fbbf24; }
+.mesas-tv-date {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: clamp(0.85rem, 1vw, 1.05rem);
+    color: var(--cv-text-muted, #64748b);
+}
+#tvTime {
+    background: var(--cv-blue-soft, rgba(11,56,130,0.08));
+    padding: 0.15rem 0.6rem;
+    border-radius: 6px;
+    color: var(--cv-blue, #0b3882);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    min-width: 92px;
+    text-align: center;
+}
+.mesas-tv-refresh {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: clamp(0.8rem, 0.9vw, 0.95rem);
+    color: var(--cv-text-muted, #64748b);
+}
+#refreshIcon.spin { animation: mesa-spin 1s linear infinite; }
+@keyframes mesa-spin { to { transform: rotate(360deg); } }
+
+/* Meta: uma linha só */
+.meta-mensal-section {
+    padding: 0.45rem 1.25rem;
+    background: var(--cv-surface, #fff);
+    border-bottom: 1px solid var(--cv-line, #e2e8f0);
+    flex: 0 0 auto;
+}
+.meta-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+.meta-destaque {
+    display: flex;
+    align-items: baseline;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+}
+.meta-destaque-label {
+    font-size: clamp(0.8rem, 1vw, 1.1rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--cv-text-muted, #64748b);
+}
+.meta-destaque-label i { color: var(--cv-blue, #0b3882); }
+.meta-destaque-valor {
+    font-size: clamp(2rem, 3.5vw, 3.6rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -1px;
+    color: var(--cv-blue, #0b3882);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 2px rgba(11, 56, 130, 0.12);
+}
+[data-bs-theme="dark"] .meta-destaque-valor { color: var(--cv-accent, #4da6ff); }
+.meta-destaque-pct {
+    font-size: clamp(1rem, 1.5vw, 1.6rem);
+    font-weight: 800;
+    color: #16a34a;
+    font-variant-numeric: tabular-nums;
+}
+.meta-kpis {
+    display: flex;
+    gap: 0.6rem;
+}
+.meta-kpi {
+    display: flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--cv-line, #e2e8f0);
+    border-radius: 8px;
+    background: var(--cv-surface-2, #f8fafc);
+}
+.meta-label {
+    font-size: clamp(0.6rem, 0.7vw, 0.8rem);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    color: var(--cv-text-muted, #64748b);
+}
+.meta-value {
+    font-size: clamp(0.95rem, 1.2vw, 1.4rem);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+.meta-kpi.meta-produzido .meta-value { color: #16a34a; }
+.meta-kpi.meta-a-realizar .meta-value { color: #d97706; }
+.meta-kpi.meta-percentual .meta-value { color: var(--cv-blue, #0b3882); }
+
+/* Grid: 7 mesas em 2 linhas (4 + 3) preenchendo a altura restante */
+.mesas-tv-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    padding: 0.6rem 1rem;
+    flex: 1 1 auto;
+    min-height: 0;                  /* permite os filhos encolherem */
+    overflow: hidden;               /* sem scroll na página */
+}
+
+/* Quadrados coloridos por mesa — um bloco cheio na cor de cada mesa */
+.mesa-card.mesa-1 { --mesa-cor: #eab308; }   /* amarelo */
+.mesa-card.mesa-2 { --mesa-cor: #16a34a; }   /* verde */
+.mesa-card.mesa-3 { --mesa-cor: #111827; }   /* preto */
+.mesa-card.mesa-4 { --mesa-cor: #dc2626; }   /* vermelho */
+.mesa-card.mesa-5 { --mesa-cor: #f97316; }   /* laranja */
+.mesa-card.mesa-6 { --mesa-cor: #2563eb; }   /* azul */
+.mesa-card.mesa-7 { --mesa-cor: #7c3aed; }   /* roxo */
+.mesa-card.mesa-8 { --mesa-cor: #8b5a2b; }   /* marrom — ACM */
+
+.mesa-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 0;
+    min-width: 0;
+    background: var(--mesa-cor, #0b3882);
+    border: 2px solid rgba(0, 0, 0, 0.12);
+    border-radius: 14px;
+    padding: 0.7rem 0.9rem;
+    overflow: hidden;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    color: #ffffff;                 /* legível sobre qualquer cor, inclusive amarelo */
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.mesa-card.mesa-3 { border-color: rgba(255, 255, 255, 0.25); }
+.mesa-card.mesa-ativa { outline: 3px solid rgba(255, 255, 255, 0.85); outline-offset: -6px; }
+
+/* Mesa na frente: pulso dourado + badge piscando */
+.mesa-card.mesa-lider {
+    outline: 5px solid #ffd60a;
+    outline-offset: -8px;
+    animation: mesa-lider-pulso 1.4s ease-in-out infinite;
+    z-index: 2;
+}
+@keyframes mesa-lider-pulso {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 214, 10, 0.75), 0 3px 10px rgba(0,0,0,.12); }
+    50%      { box-shadow: 0 0 0 12px rgba(255, 214, 10, 0), 0 3px 10px rgba(0,0,0,.12); }
+}
+.mesa-lider-badge {
+    display: none;                  /* JS mostra só na mesa líder */
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: 0.6rem;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: #ffd60a;
+    color: #111827;
+    font-size: clamp(0.6rem, 0.9vw, 1rem);
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    text-shadow: none;
+    vertical-align: middle;
+    animation: mesa-lider-badge 1.4s ease-in-out infinite;
+}
+.mesa-card.mesa-lider .mesa-lider-badge { display: inline-flex; }
+@keyframes mesa-lider-badge { 50% { opacity: 0.45; } }
+
+.mesa-em-desenvolvimento {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0.5rem;
+    background: rgba(17, 24, 39, 0.45);
+    border-radius: 12px;
+    font-size: clamp(1.3rem, 2.6vw, 2.8rem);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    animation: mesa-dev-pulse 2s ease-in-out infinite;
+}
+@keyframes mesa-dev-pulse { 50% { opacity: 0.55; } }
+
+.mesa-titulo {
+    font-size: clamp(1.2rem, 2vw, 2rem);
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    line-height: 1.1;
+}
+.mesa-simples {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem 0.6rem;
+}
+.mesa-dado {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    min-width: 0;
+}
+.mesa-dado-label {
+    font-size: clamp(0.6rem, 0.8vw, 0.85rem);
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    opacity: 0.85;
+}
+.mesa-dado-valor {
+    font-size: clamp(1.3rem, 2.2vw, 2.4rem);
+    font-weight: 800;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.mesa-dado-valor small {
+    font-size: 0.5em;
+    font-weight: 700;
+    opacity: 0.9;
+}
+.mesa-dado-peso {
+    grid-column: 1 / -1;            /* ocupa a largura toda do quadrado */
+    align-items: center;
+    padding: 0.2rem 0 0.35rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+}
+.mesa-dado-peso .mesa-dado-label {
+    font-size: clamp(0.75rem, 1vw, 1.1rem);
+    letter-spacing: 1px;
+}
+.mesa-dado-peso .mesa-dado-valor {
+    font-size: clamp(2.2rem, 4vw, 4rem);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -1px;
+}
+.mesa-dado-peso .mesa-dado-valor small {
+    font-size: 0.4em;
+    font-weight: 800;
+    letter-spacing: 0;
+}
+.mesa-dado-pct {
+    align-items: flex-end;
+    justify-content: center;
+}
+.mesa-dado-pct .mesa-dado-valor {
+    font-size: clamp(1.8rem, 3vw, 3rem);
+}
+
+/* Gráfico e resumo: compactos e recolhíveis */
+.mesas-relogio-section {
+    background: #000 !important;
+    border: 2px solid #dc2626;
+    border-radius: 12px;
+    padding: 10px 20px;
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    min-height: 80px;
+}
+.relogio-display {
+    color: #ff2d2d;
+    font-family: 'Courier New', Courier, monospace;
+    font-weight: 900;
+    font-size: clamp(2.2rem, 5vw, 4.5rem);
+    letter-spacing: 4px;
+    text-shadow: 0 0 14px rgba(255,45,45,0.55);
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 1400px), (max-height: 800px) {
+    .mesas-tv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+    .meta-header h3 { white-space: normal; }
+    .mesas-relogio-section { min-height: 60px; padding: 6px 14px; }
+}
+@media (max-width: 900px) {
+    .mesas-tv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(180px, 1fr); overflow-y: auto; }
+    .mesas-tv-date { display: none; }
+    .meta-kpis { flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #refreshIcon.spin { animation: none !important; }
+}
+</style>
+
+<script>
+(function () {
+    'use strict';
+
+    var REFRESH_SECONDS = {{ auto_refresh_seconds }};
+    var countdown = REFRESH_SECONDS;
+    var countdownEl = document.getElementById('countdown');
+    var refreshIcon = document.getElementById('refreshIcon');
+    var tvTime = document.getElementById('tvTime');
+    var tvDate = document.getElementById('tvDate');
+
+    // Destaca a mesa que está na frente (maior kg produzido).
+    // Lê o número direto do card, então funciona no load e a cada auto-refresh.
+    function atualizarLider() {
+        var cards = Array.prototype.slice.call(document.querySelectorAll('.mesa-card'));
+        var melhor = null;
+        var maior = -1;
+        cards.forEach(function (card) {
+            card.classList.remove('mesa-lider');
+            var el = card.querySelector('.mesa-dado-peso .mesa-dado-valor');
+            if (!el) return;
+            var texto = el.textContent.replace(/[^\d,]/g, '').replace(/\./g, '').replace(',', '.');
+            var valor = parseFloat(texto) || 0;
+            card.dataset.peso = String(valor);
+            if (valor > maior) { maior = valor; melhor = card; }
+        });
+        if (melhor && maior > 0) melhor.classList.add('mesa-lider');
+    }
+
+    function updateClock() {
+        var now = new Date();
+        if (tvTime) tvTime.textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        if (tvDate) {
+            var d = now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+            tvDate.textContent = d.charAt(0).toUpperCase() + d.slice(1);
+        }
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    function updateCountdown() {
+        if (countdownEl) countdownEl.textContent = countdown;
+        var next = document.getElementById('nextRefresh');
+        if (next) next.textContent = countdown + 's';
+    }
+
+    function refreshPage() {
+        if (refreshIcon) refreshIcon.classList.add('spin');
+        var timeStr = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        document.querySelectorAll('[id^="lastUpdate"]').forEach(function (el) { el.textContent = timeStr; });
+
+        fetch(window.location.href, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            cache: 'no-cache'
+        })
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            document.querySelectorAll('.mesa-card').forEach(function (card) {
+                var novo = doc.querySelector('.mesa-card[data-mesa="' + card.dataset.mesa + '"]');
+                if (novo) card.innerHTML = novo.innerHTML;
+            });
+            var novaMeta = doc.querySelector('.meta-kpis');
+            if (novaMeta) document.querySelector('.meta-kpis').innerHTML = novaMeta.innerHTML;
+            var novoPct = doc.querySelector('.meta-destaque-pct');
+            if (novoPct) {
+                var pctAtual = document.querySelector('.meta-destaque-pct');
+                if (pctAtual) pctAtual.textContent = novoPct.textContent;
+            }
+            atualizarLider();
+            countdown = REFRESH_SECONDS;
+            updateCountdown();
+            if (refreshIcon) refreshIcon.classList.remove('spin');
+        })
+        .catch(function (err) { console.error('Erro ao atualizar:', err); location.reload(); });
+    }
+
+    atualizarLider();
+    setInterval(function tick() {
+        countdown--;
+        updateCountdown();
+        if (countdown <= 0) { countdown = REFRESH_SECONDS; refreshPage(); }
+    }, 1000);
+
+    // Wake Lock: mantém a TV ligada
+    if ('wakeLock' in navigator) {
+        var wakeLock = null;
+        function requestWakeLock() {
+            navigator.wakeLock.request('screen').then(function (lock) {
+                wakeLock = lock;
+                lock.addEventListener('release', function () { wakeLock = null; });
+            }).catch(function () {});
+        }
+        requestWakeLock();
+        document.addEventListener('visibilitychange', function () {
+            if (!document.hidden && wakeLock === null) requestWakeLock();
+        });
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'r' || e.key === 'R') { e.preventDefault(); refreshPage(); }
+    });
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+    document.addEventListener('dblclick', function (e) { e.preventDefault(); });
+
+})();
+
+    // Relógio: hora atual
+    (function () {
+        var el = document.getElementById('relogioDisplay');
+        if (!el) return;
+        function tick() {
+            var agora = new Date();
+            el.textContent = agora.toLocaleTimeString('pt-BR', {
+                hour: '2-digit', minute: '2-digit', second: '2-digit'
+            });
+        }
+        tick();
+        setInterval(tick, 1000);
+    })();
+</script>
+{% endblock %}

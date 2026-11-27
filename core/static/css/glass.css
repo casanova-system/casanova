@@ -277,7 +277,8 @@
     border: 1px solid color-mix(in srgb, var(--cv-text) 12%, transparent) !important;
     border-radius: 20px !important;
     box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.18) !important;
-    max-height: min(400px, calc(100vh - 90px));
+    /* max-height antigo removido: era min(400px, 100vh-90px), que empurrava o
+       topo do card para fora do viewport. Definido na correção abaixo. */
     overflow-y: auto;
     overflow-x: hidden;
     z-index: 1080;
@@ -287,6 +288,27 @@
     bottom: 0 !important;
     width: 280px;
     margin: 0 0 0 10px !important;
+}
+
+/* Correção do corte quando a sidebar/menu encolhe:
+   O menu abre para CIMA (bottom:100%), então o limite de altura precisa ser
+   menor que a distância do botão até o topo da janela. 400px + topbar empurrava
+   o card para fora do viewport (sumia o topo: tema/CLARO). Usamos dvh com
+   fallback e um teto menor; o conteúdo roda DENTRO do card, nunca a página. */
+.perfil-menu {
+    max-height: min(230px, calc(100dvh - 150px)) !important;
+    max-height: min(230px, calc(100vh - 150px)) !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+.sidebar-casanova.sidebar-collapsed .perfil-menu {
+    max-height: min(280px, calc(100dvh - 110px)) !important;
+    max-height: min(280px, calc(100vh - 110px)) !important;
+}
+/* Em telas baixas, menos ainda para não bater no cabeçalho */
+@media (max-height: 700px) {
+    .perfil-menu { max-height: calc(100dvh - 130px) !important; }
+    .sidebar-casanova.sidebar-collapsed .perfil-menu { max-height: calc(100dvh - 100px) !important; }
 }
 
 /* --------------------------------------------------------------------------

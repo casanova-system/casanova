@@ -52,10 +52,10 @@
     <div class="card shadow-lg list-card">
         <div class="card-header list-card-header">
             <h5 class="list-card-title">
-                <i class="fas fa-industry me-2 text-primary"></i> OPs Cadastradas
-                <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold">{{ total }}</span>
-                <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold ms-2">Peso total: {{ total_peso|peso }}</span>
-            </h5>
+                            <i class="fas fa-industry me-2 text-primary"></i> OPs Cadastradas
+                            <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold">{{ total }}</span>
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold ms-2">Peso total: {{ total_peso|peso_kg }}</span>
+                        </h5>
 
             <div class="dropdown">
                 <button class="btn btn-sm btn-outline-secondary dropdown-toggle d-flex align-items-center gap-1 px-3 py-1.5 text-nowrap fw-semibold" type="button" id="dropdownOrdenacao" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.85rem;">
@@ -139,34 +139,75 @@
                                                                                                                                         <td class="text-truncate">{{ op.DataLancamento|date:"d/m/Y H:i"|default:"—" }}</td>
                                                                                                                                         <td>
                                                                                                                         {% if op.rastreio_setor %}
-                                                                                                                        <span class="badge {{ op.rastreio_color }} text-white d-flex flex-column align-items-start gap-1 px-3 py-2" style="min-width: 150px; font-size: 0.78rem;" title="Status: {{ op.rastreio_status }}">
-                                                                                                                            <div class="d-flex align-items-center gap-1">
-                                                                                                                                <span class="badge-status-dot"></span>
-                                                                                                                                <strong>{{ op.rastreio_setor_nome }}</strong>
-                                                                                                                            </div>
-                                                                                                                            <small class="opacity-75">{{ op.rastreio_status }}</small>
-                                                                                                                        </span>
-                                                                                                                        {% else %}
-                                                                                                                        <span class="badge bg-light text-muted border rounded-pill px-3 py-2" style="font-size: 0.78rem;">— Aguardando</span>
-                                                                                                                        {% endif %}
+                                                                                                                                                                                {% if op.rastreio_status_label == 'CONCLUIDA' %}
+                                                                                                                                                                                <span class="badge bg-success d-flex flex-column align-items-start gap-1 px-3 py-2" style="min-width: 150px; font-size: 0.78rem;" title="OP Concluída (Expedição)">
+                                                                                                                                                                                    <div class="d-flex align-items-center gap-1">
+                                                                                                                                                                                        <span class="badge-status-dot"></span>
+                                                                                                                                                                                        <strong>{{ op.rastreio_setor_nome }}</strong>
+                                                                                                                                                                                    </div>
+                                                                                                                                                                                    <small>Concluída</small>
+                                                                                                                                                                                </span>
+                                                                                                                                                                                {% elif op.rastreio_status_label == 'LIBERADA' %}
+                                                                                                                                                                                <span class="badge bg-info d-flex flex-column align-items-start gap-1 px-3 py-2" style="min-width: 150px; font-size: 0.78rem;" title="OP Liberada - Aguardando próximo setor">
+                                                                                                                                                                                    <div class="d-flex align-items-center gap-1">
+                                                                                                                                                                                        <span class="badge-status-dot"></span>
+                                                                                                                                                                                        <strong>{{ op.rastreio_setor_nome }}</strong>
+                                                                                                                                                                                    </div>
+                                                                                                                                                                                    <small>Liberada</small>
+                                                                                                                                                                                </span>
+                                                                                                                                                                                {% elif op.rastreio_status_label == 'EM_PRODUCAO' %}
+                                                                                                                                                                                <span class="badge bg-warning text-dark d-flex flex-column align-items-start gap-1 px-3 py-2" style="min-width: 150px; font-size: 0.78rem;" title="OP Em Produção">
+                                                                                                                                                                                    <div class="d-flex align-items-center gap-1">
+                                                                                                                                                                                        <span class="badge-status-dot"></span>
+                                                                                                                                                                                        <strong>{{ op.rastreio_setor_nome }}</strong>
+                                                                                                                                                                                    </div>
+                                                                                                                                                                                    <small>Em Produção</small>
+                                                                                                                                                                                </span>
+                                                                                                                                                                                {% else %}
+                                                                                                                                                                                <span class="badge {{ op.rastreio_color }} text-white d-flex flex-column align-items-start gap-1 px-3 py-2" style="min-width: 150px; font-size: 0.78rem;" title="Status: {{ op.rastreio_status }}">
+                                                                                                                                                                                    <div class="d-flex align-items-center gap-1">
+                                                                                                                                                                                        <span class="badge-status-dot"></span>
+                                                                                                                                                                                        <strong>{{ op.rastreio_setor_nome }}</strong>
+                                                                                                                                                                                    </div>
+                                                                                                                                                                                    <small class="opacity-75">{{ op.rastreio_status }}</small>
+                                                                                                                                                                                </span>
+                                                                                                                                                                                {% endif %}
+                                                                                                                                                                                {% else %}
+                                                                                                                                                                                <span class="badge bg-light text-muted border rounded-pill px-3 py-2" style="font-size: 0.78rem;">— Aguardando</span>
+                                                                                                                                                                                {% endif %}
                                                                                                                     </td>
                                                                     <td class="text-end pe-3">
-                                                    <div class="d-flex justify-content-end gap-1 flex-wrap">
-                                                        {% if op.rastreio_setor %}
-                                                        <span class="badge bg-warning text-dark d-flex align-items-center gap-1 me-2" title="OP em rastreio: {{ op.rastreio_setor_nome }} ({{ op.rastreio_status }})">
-                                                            <i class="fa-solid fa-barcode"></i> Rastreio
-                                                        </span>
-                                                        {% endif %}
-                                                        {% if op.obra_op_id %}
-                                                            <a href="{% url 'detalhe_obra_op' op.obra_op_id %}" class="btn-row btn-row-view" title="Visualizar" onclick="event.stopPropagation();"><i class="fa-solid fa-eye"></i></a>
-                                                            {% if not op.rastreio_setor %}
-                                                            <a href="{% url 'editar_op_manual' op.obra_op_id %}" class="btn-row btn-row-edit" title="Editar" onclick="event.stopPropagation();"><i class="fa-solid fa-pen"></i></a>
-                                                            {% else %}
-                                                            <a href="{% url 'editar_op_manual' op.obra_op_id %}" class="btn-row btn-row-edit disabled" title="Não é possível editar: OP em rastreio ({{ op.rastreio_setor_nome }})" onclick="event.stopPropagation();" style="opacity: 0.5; pointer-events: none;"><i class="fa-solid fa-pen"></i></a>
-                                                            {% endif %}
-                                                            <a href="{% url 'imprimir_barcode_ordem_producao' op.obra_op_id %}" target="_blank" class="btn-row btn-row-extra" title="Imprimir QR Code" onclick="event.stopPropagation();"><i class="fa-solid fa-qrcode"></i></a>
-                                                            <button type="button" class="btn-row btn-row-delete" title="Excluir" data-bs-toggle="modal" data-bs-target="#modalExcluir{{ op.obra_op_id }}" onclick="event.stopPropagation();"><i class="fas fa-trash-can"></i></button>
-                                                        {% else %}
+                                                                                                                        <div class="d-flex justify-content-end gap-1 flex-wrap">
+                                                                                                                            {% if op.rastreio_setor %}
+                                                                                                                            {% if op.rastreio_status_label == 'CONCLUIDA' %}
+                                                                                                                            <span class="badge bg-success d-flex align-items-center gap-1 me-2" title="OP Concluída (Expedição)">
+                                                                                                                                <i class="fa-solid fa-circle-check"></i> Concluída
+                                                                                                                            </span>
+                                                                                                                            {% elif op.rastreio_status_label == 'LIBERADA' %}
+                                                                                                                            <span class="badge bg-info d-flex align-items-center gap-1 me-2" title="OP Liberada - Aguardando próximo setor">
+                                                                                                                                <i class="fa-solid fa-arrow-right-from-bracket"></i> Liberada
+                                                                                                                            </span>
+                                                                                                                            {% elif op.rastreio_status_label == 'EM_PRODUCAO' %}
+                                                                                                                            <span class="badge bg-warning text-dark d-flex align-items-center gap-1 me-2" title="OP Em Produção: {{ op.rastreio_setor_nome }}">
+                                                                                                                                <i class="fa-solid fa-gears"></i> Em Produção
+                                                                                                                            </span>
+                                                                                                                            {% else %}
+                                                                                                                            <span class="badge bg-warning text-dark d-flex align-items-center gap-1 me-2" title="OP em rastreio: {{ op.rastreio_setor_nome }} ({{ op.rastreio_status }})">
+                                                                                                                                <i class="fa-solid fa-barcode"></i> Rastreio
+                                                                                                                            </span>
+                                                                                                                            {% endif %}
+                                                                                                                            {% endif %}
+                                                                                                                            {% if op.obra_op_id %}
+                                                                                                                                                                                        <a href="{% url 'detalhe_obra_op' op.obra_op_id %}" class="btn-row btn-row-view" title="Visualizar" onclick="event.stopPropagation();"><i class="fa-solid fa-eye"></i></a>
+                                                                                                                                                                                        {% if not op.rastreio_setor %}
+                                                                                                                                                                                        <a href="{% url 'editar_op_manual' op.obra_op_id %}" class="btn-row btn-row-edit" title="Editar" onclick="event.stopPropagation();"><i class="fa-solid fa-pen"></i></a>
+                                                                                                                                                                                        {% else %}
+                                                                                                                                                                                        <a href="{% url 'editar_op_manual' op.obra_op_id %}" class="btn-row btn-row-edit disabled" title="Não é possível editar: OP em {{ op.rastreio_status_label|lower }} ({{ op.rastreio_setor_nome }})" onclick="event.stopPropagation();" style="opacity: 0.5; pointer-events: none;"><i class="fa-solid fa-pen"></i></a>
+                                                                                                                                                                                        {% endif %}
+                                                                                                                                                                                        <a href="{% url 'imprimir_barcode_ordem_producao' op.obra_op_id %}" target="_blank" class="btn-row btn-row-extra" title="Imprimir QR Code" onclick="event.stopPropagation();"><i class="fa-solid fa-qrcode"></i></a>
+                                                                                                                                                                                                                                                <a href="{% url 'etiqueta_caixilho' op.obra_op_id %}" target="_blank" class="btn-row btn-row-extra" title="Etiqueta de Caixilho (ESTIQUETAS CN)" onclick="event.stopPropagation();"><i class="fa-solid fa-tag"></i></a>
+                                                                                                                                                                                                                                                <button type="button" class="btn-row btn-row-delete" title="Excluir" data-bs-toggle="modal" data-bs-target="#modalExcluir{{ op.obra_op_id }}" onclick="event.stopPropagation();"><i class="fas fa-trash-can"></i></button>
+                                                                                                                                                                                    {% else %}
                                                             <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold" title="OP do ERP Faktory">ERP</span>
                                                         {% endif %}
                                                     </div>

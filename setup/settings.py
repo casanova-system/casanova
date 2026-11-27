@@ -215,3 +215,9 @@ REST_FRAMEWORK = {
 # Em produção, restrinja CORS_ALLOWED_ORIGINS aos domínios reais.
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
+
+# ==========================================
+# ETIQUETADORA ZEBRA (ZD230) - Impressão direta via RAW socket (porta 9100)
+# ==========================================
+ZEBRA_PRINTER_IP = config('ZEBRA_PRINTER_IP', default='10.12.50.100')
+ZEBRA_PRINTER_PORT = config('ZEBRA_PRINTER_PORT', default=9100, cast=int)

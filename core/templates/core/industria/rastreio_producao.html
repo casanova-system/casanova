@@ -2,7 +2,7 @@
 {% load static rastreio_extras %}
 
 {% block content %}
-<div class="container-fluid px-4 py-3 d-flex flex-column" style="height: calc(100vh - 56px); overflow: hidden;">
+<div class="container-fluid px-4 py-3 d-flex flex-column" id="painelRastreio" style="height: calc(100vh - 56px);">
 
     {% include 'core/partials/messages.html' %}
 
@@ -20,7 +20,7 @@
     {% include 'core/partials/page_header.html' with titulo="Rastreio de Produção" subtitulo="Acompanhe a OP pelos setores da fábrica em tempo real." acao_icone="fa-industry" voltar_url=url_inicio %}
 
     <!-- KPIs -->
-    <div class="row g-3 mb-3" style="flex-shrink: 0;">
+    <div class="row g-3 mb-3 flex-shrink-0">
         <div class="col-md-3 col-sm-6">
             <div class="kpi-card" style="--kpi-color: #0b3882;">
                 <div class="kpi-label"><i class="fa-solid fa-gears me-1"></i> Em Produção</div>
@@ -47,95 +47,125 @@
         </div>
     </div>
 
+    <!-- KPIs de PESO — destaque máximo -->
+    <div class="row g-3 mb-3 flex-shrink-0 kpeso-row">
+        <div class="col-md-4 col-sm-6">
+            <div class="kpi-card kpi-peso" style="--kpi-color: #0b3882;">
+                <div class="kpi-label"><i class="fa-solid fa-weight-hanging me-1"></i> Peso Lançado (OP)</div>
+                <div class="kpi-value">{{ kpis.peso_lancado|quantidade }} <small class="kpi-unidade">kg</small></div>
+            </div>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <div class="kpi-card kpi-peso" style="--kpi-color: #d97706;">
+                <div class="kpi-label"><i class="fa-solid fa-gears me-1"></i> Peso em Produção</div>
+                <div class="kpi-value">{{ kpis.peso_em_producao|quantidade }} <small class="kpi-unidade">kg</small></div>
+            </div>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <div class="kpi-card kpi-peso" style="--kpi-color: #16a34a;">
+                <div class="kpi-label"><i class="fa-solid fa-circle-check me-1"></i> Peso Concluído</div>
+                <div class="kpi-value">{{ kpis.peso_concluido|quantidade }} <small class="kpi-unidade">kg</small></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botão minimizar/expandir gráficos -->
+    <div class="d-flex justify-content-end mb-2 flex-shrink-0">
+        <button type="button" class="btn-charts-toggle" id="btnCharts" aria-expanded="true" aria-controls="areaGraficos">
+            <i class="fa-solid fa-chart-pie me-2" id="icoCharts"></i>
+            <span id="txtCharts">Minimizar gráficos</span>
+        </button>
+    </div>
+
     <!-- Gráficos -->
-        <div class="row g-2 mb-2" style="flex-shrink: 0;">
+    <div class="row g-2 mb-2 flex-shrink-0" id="areaGraficos">
 
-            <!-- Tempo por Setor -->
-            <div class="col-xl-3 col-lg-6">
-                <div class="chart-panel">
-                    <div class="chart-head">
-                        <h6 class="chart-title"><i class="fa-solid fa-chart-column me-1 text-primary"></i> Tempo por Setor</h6>
-                        <div class="chart-ctrl">
-                            <div class="btn-group btn-group-sm" role="group" aria-label="Métrica">
-                                <button type="button" class="chart-toggle active" data-grupo="tempo" data-valor="medio">Média</button>
-                                <button type="button" class="chart-toggle" data-grupo="tempo" data-valor="total">Total</button>
-                            </div>
+        <!-- Tempo por Setor -->
+        <div class="col-xl-3 col-lg-6">
+            <div class="chart-panel">
+                <div class="chart-head">
+                    <h6 class="chart-title"><i class="fa-solid fa-chart-column me-1 text-primary"></i> Tempo por Setor</h6>
+                    <div class="chart-ctrl">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Métrica">
+                            <button type="button" class="chart-toggle active" data-grupo="tempo" data-valor="medio">Média</button>
+                            <button type="button" class="chart-toggle" data-grupo="tempo" data-valor="total">Total</button>
                         </div>
-                    </div>
-                    <div class="chart-body">
-                        <canvas id="graficoTempoSetor" height="140"></canvas>
-                    </div>
-                    <div class="chart-foot">
-                        <i class="fa-solid fa-circle-info"></i>
-                        Tempo em horário de fábrica (7h–11h · 12h12–17h), sem noites nem fins de semana.
                     </div>
                 </div>
-            </div>
-
-            <!-- Distribuição -->
-            <div class="col-xl-3 col-lg-6">
-                <div class="chart-panel">
-                    <div class="chart-head">
-                        <h6 class="chart-title"><i class="fa-solid fa-chart-pie me-1 text-primary"></i> Distribuição</h6>
-                        <div class="chart-ctrl">
-                            <div class="btn-group btn-group-sm" role="group" aria-label="Agrupar por">
-                                <button type="button" class="chart-toggle active" data-grupo="dist" data-valor="setor">Setor</button>
-                                <button type="button" class="chart-toggle" data-grupo="dist" data-valor="status">Status</button>
-                                <button type="button" class="chart-toggle" data-grupo="dist" data-valor="vidro">Vidro</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="chart-body">
-                        <canvas id="graficoDistribuicao" height="140"></canvas>
-                    </div>
-                    <div class="chart-foot" id="distResumo"></div>
+                <div class="chart-body">
+                    <canvas id="graficoTempoSetor" height="140"></canvas>
+                </div>
+                <div class="chart-foot">
+                    <i class="fa-solid fa-circle-info"></i>
+                    Tempo em horário de fábrica (7h–11h · 12h12–17h), sem noites nem fins de semana.
                 </div>
             </div>
-
-            <!-- Concluídas por Dia -->
-            <div class="col-xl-3 col-lg-6">
-                <div class="chart-panel">
-                    <div class="chart-head">
-                        <h6 class="chart-title"><i class="fa-solid fa-chart-line me-1 text-primary"></i> Concluídas por Dia</h6>
-                        <div class="chart-ctrl">
-                            <div class="btn-group btn-group-sm" role="group" aria-label="Período">
-                                <button type="button" class="chart-toggle active" data-grupo="dias" data-valor="7">7d</button>
-                                <button type="button" class="chart-toggle" data-grupo="dias" data-valor="30">30d</button>
-                                <button type="button" class="chart-toggle" data-grupo="dias" data-valor="90">90d</button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="chart-body">
-                        <canvas id="graficoConcluidas" height="140"></canvas>
-                    </div>
-                    <div class="chart-foot" id="concResumo"></div>
-                </div>
-            </div>
-
-            <!-- Peso por Setor -->
-                        <div class="col-xl-3 col-lg-6">
-                            <div class="chart-panel">
-                                <div class="chart-head">
-                                    <h6 class="chart-title"><i class="fa-solid fa-weight-hanging me-1 text-primary"></i> Peso por Setor</h6>
-                                    <div class="chart-ctrl">
-                                        <div class="btn-group btn-group-sm" role="group" aria-label="Setor">
-                                            <button type="button" class="chart-toggle active" data-grupo="peso" data-valor="todos">Todos</button>
-                                            {% for s in peso_por_setor_detalhado %}
-                                            <button type="button" class="chart-toggle" data-grupo="peso" data-valor="{{ s.codigo }}">{{ s.nome }}</button>
-                                            {% endfor %}
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="chart-body">
-                                    <canvas id="graficoPesoSetor" height="140"></canvas>
-                                </div>
-                                <div class="chart-foot" id="pesoResumo"></div>
-                            </div>
-                        </div>
         </div>
 
-    <!-- Filtros (alimentam KPIs, grÃ¡ficos e tabela) -->
-    <div class="filtros-bar{% if tem_filtro_ativo %} filtros-ativos{% endif %}">>
+        <!-- Distribuição -->
+        <div class="col-xl-3 col-lg-6">
+            <div class="chart-panel">
+                <div class="chart-head">
+                    <h6 class="chart-title"><i class="fa-solid fa-chart-pie me-1 text-primary"></i> Distribuição</h6>
+                    <div class="chart-ctrl">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Agrupar por">
+                            <button type="button" class="chart-toggle active" data-grupo="dist" data-valor="setor">Setor</button>
+                            <button type="button" class="chart-toggle" data-grupo="dist" data-valor="status">Status</button>
+                            <button type="button" class="chart-toggle" data-grupo="dist" data-valor="vidro">Vidro</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-body">
+                    <canvas id="graficoDistribuicao" height="140"></canvas>
+                </div>
+                <div class="chart-foot" id="distResumo"></div>
+            </div>
+        </div>
+
+        <!-- Concluídas por Dia -->
+        <div class="col-xl-3 col-lg-6">
+            <div class="chart-panel">
+                <div class="chart-head">
+                    <h6 class="chart-title"><i class="fa-solid fa-chart-line me-1 text-primary"></i> Concluídas por Dia</h6>
+                    <div class="chart-ctrl">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Período">
+                            <button type="button" class="chart-toggle active" data-grupo="dias" data-valor="7">7d</button>
+                            <button type="button" class="chart-toggle" data-grupo="dias" data-valor="30">30d</button>
+                            <button type="button" class="chart-toggle" data-grupo="dias" data-valor="90">90d</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-body">
+                    <canvas id="graficoConcluidas" height="140"></canvas>
+                </div>
+                <div class="chart-foot" id="concResumo"></div>
+            </div>
+        </div>
+
+        <!-- Peso por Setor -->
+        <div class="col-xl-3 col-lg-6">
+            <div class="chart-panel">
+                <div class="chart-head">
+                    <h6 class="chart-title"><i class="fa-solid fa-weight-hanging me-1 text-primary"></i> Peso por Setor</h6>
+                    <div class="chart-ctrl">
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Setor">
+                            <button type="button" class="chart-toggle active" data-grupo="peso" data-valor="todos">Todos</button>
+                            {% for s in peso_por_setor_detalhado %}
+                            <button type="button" class="chart-toggle" data-grupo="peso" data-valor="{{ s.codigo }}">{{ s.nome }}</button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                <div class="chart-body">
+                    <canvas id="graficoPesoSetor" height="140"></canvas>
+                </div>
+                <div class="chart-foot" id="pesoResumo"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtros (alimentam KPIs, gráficos e tabela) -->
+    <div class="filtros-bar{% if tem_filtro_ativo %} filtros-ativos{% endif %}">
         <form method="GET" action="" class="filtros-bar-form">
             <div class="filtros-search">
                 <i class="fa-solid fa-magnifying-glass"></i>
@@ -147,6 +177,18 @@
                     <option value="{{ o }}" {% if filtros.obra == o %}selected{% endif %}>{{ o }}</option>
                 {% endfor %}
             </select>
+            <select name="cliente" class="form-select form-select-sm" style="max-width: 210px;" title="Filtrar por cliente">
+                <option value="">Todos os clientes</option>
+                {% for c in clientes %}
+                    <option value="{{ c }}" {% if filtros.cliente == c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+            <select name="mesa" class="form-select form-select-sm" style="max-width: 120px;" title="Filtrar por mesa (1 a 8)">
+                <option value="">Todas as mesas</option>
+                {% for m in mesas %}
+                    <option value="{{ m }}" {% if filtros.mesa == m %}selected{% endif %}>Mesa {{ m }}</option>
+                {% endfor %}
+            </select>
             <select name="setor" class="form-select form-select-sm" style="max-width: 165px;">
                 <option value="">Todos os setores</option>
                 {% for s in setores %}
@@ -156,6 +198,7 @@
             <select name="status" class="form-select form-select-sm" style="max-width: 150px;">
                 <option value="">Todos os status</option>
                 <option value="EM_PRODUCAO" {% if filtros.status == 'EM_PRODUCAO' %}selected{% endif %}>Em Produção</option>
+                <option value="LIBERADA" {% if filtros.status == 'LIBERADA' %}selected{% endif %}>Liberada</option>
                 <option value="CONCLUIDA" {% if filtros.status == 'CONCLUIDA' %}selected{% endif %}>Concluída</option>
             </select>
             <select name="vidro" class="form-select form-select-sm" style="max-width: 145px;">
@@ -180,7 +223,7 @@
     </div>
 
     <!-- Tabela -->
-    <div class="card shadow-lg list-card">
+    <div class="card shadow-lg list-card flex-grow-1" id="cardLista">
         <div class="card-header list-card-header">
             <h5 class="list-card-title"><i class="fa-solid fa-route me-2 text-primary"></i> OPs em Rastreio</h5>
             <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-3 py-2">
@@ -190,105 +233,90 @@
 
         <div class="card-body list-card-body">
             <div class="table-responsive flex-grow-1" style="overflow-y: auto;">
-                <table class="table table-hover align-middle mb-0 tabela-redimensionavel" id="tabelaRastreio">
+                <table class="table table-hover align-middle mb-0 tabela-redimensionavel tabela-rastreio" id="tabelaRastreio">
                     <colgroup>
-                                            <col style="width: 120px;">
-                                            <col style="width: 260px;">
-                                            <col style="width: 220px;">
-                                            <col style="width: 180px;">
-                                            <col style="width: 130px;">
-                                            <col style="width: 170px;">
-                                            <col style="width: 160px;">
-                                            <col style="width: 150px;">
-                                            <col style="width: 120px;">
-                                            <col style="width: 110px;">
-                                        </colgroup>
-                                        <thead class="table-light sticky-top">
-                                            <tr>
-                                                <th class="ps-3">OP<span class="col-resizer" title="Arraste para redimensionar"></span></th>
-                                                <th>Obra<span class="col-resizer" title="Arraste para redimensionar"></span></th>
-                                                <th>Produto<span class="col-resizer" title="Arraste para redimensionar"></span></th>
-                                                <th>Cliente<span class="col-resizer" title="Arraste para redimensionar"></span></th>
-                                                <th>Vidro<span class="col-resizer" title="Arraste para redimensionar"></span></th>
-                                                <th>Setor Atual<span class="col-resizer" title="Arraste para redimensionar"></span></th>
-                                                <th>Tempo no Setor<span class="col-resizer" title="Arraste para redimensionar"></span></th>
-                                                <th>Última Atualização<span class="col-resizer" title="Arraste para redimensionar"></span></th>
-                                                <th>Status<span class="col-resizer" title="Arraste para redimensionar"></span></th>
-                                                <th>Peso (kg)<span class="col-resizer" title="Arraste para redimensionar"></span></th>
-                                                <th>Qtd. Produzida<span class="col-resizer" title="Arraste para redimensionar"></span></th>
-                                                <th class="text-end pe-3">Ações</th>
-                                            </tr>
-                                        </thead>
+                        <col style="width: 120px;">
+                        <col style="width: 260px;">
+                        <col style="width: 220px;">
+                        <col style="width: 180px;">
+                        <col style="width: 130px;">
+                        <col style="width: 170px;">
+                        <col style="width: 160px;">
+                        <col style="width: 150px;">
+                        <col style="width: 120px;">
+                        <col style="width: 110px;">
+                        <col style="width: 110px;">
+                    </colgroup>
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th class="ps-3">OP<span class="col-resizer" title="Arraste para redimensionar"></span></th>
+                            <th>Obra<span class="col-resizer" title="Arraste para redimensionar"></span></th>
+                            <th>Produto<span class="col-resizer" title="Arraste para redimensionar"></span></th>
+                            <th>Cliente<span class="col-resizer" title="Arraste para redimensionar"></span></th>
+                            <th>Vidro<span class="col-resizer" title="Arraste para redimensionar"></span></th>
+                            <th>Setor Atual<span class="col-resizer" title="Arraste para redimensionar"></span></th>
+                            <th>Tempo no Setor<span class="col-resizer" title="Arraste para redimensionar"></span></th>
+                            <th>Última Atualização<span class="col-resizer" title="Arraste para redimensionar"></span></th>
+                            <th>Status<span class="col-resizer" title="Arraste para redimensionar"></span></th>
+                            <th>Peso (kg)<span class="col-resizer" title="Arraste para redimensionar"></span></th>
+                            <th class="text-end pe-3">Ações</th>
+                        </tr>
+                    </thead>
                     <tbody>
-                                            {% for r in rastreios %}
-                                            <tr>
-                                                <td class="ps-3 fw-bold text-nowrap">{{ r.op_numero|default:r.op_id }}</td>
-                                                <td><span class="text-truncate d-inline-block" style="max-width: 240px;" title="{{ r.obra }}">{{ r.obra|default:"—" }}</span></td>
-                                                <td><span class="text-truncate d-inline-block" style="max-width: 200px;" title="{{ r.produto }}">{{ r.produto|default:"—" }}</span></td>
-                                                <td><span class="text-truncate d-inline-block" style="max-width: 160px;" title="{{ r.cliente }}">{{ r.cliente|default:"—" }}</span></td>
-                                                <td>
-                                                    {% if r.tem_vidro is None %}
-                                                        <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold px-2 py-1">A definir</span>
-                                                    {% elif r.tem_vidro %}
-                                                        <span class="badge bg-info bg-opacity-10 text-info fw-semibold px-2 py-1"><i class="fa-solid fa-check me-1"></i> Sim</span>
-                                                    {% else %}
-                                                        <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold px-2 py-1">Não</span>
-                                                    {% endif %}
-                                                </td>
-                                                <td>
-                                                                                                    <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-2 py-1">
-                                                                                                        <i class="fa-solid fa-location-dot me-1"></i> {{ r.setor_atual_nome }}
-                                                                                                        {% if r.setor_atual == 'mesa' and r.movimentacoes|get_mesa_mesa %}
-                                                                                                            <span class="ms-2 badge bg-info bg-opacity-10 text-info fw-semibold px-2 py-1">
-                                                                                                                <i class="fa-solid fa-table-cells me-1"></i> Mesa {{ r.movimentacoes|get_mesa_mesa }}
-                                                                                                            </span>
-                                                                                                        {% endif %}
-                                                                                                    </span>
-                                                                                                </td>
-                                                <td class="text-nowrap font-monospace small">
-                                                    {% if r.tempo_no_setor_atual_formatado and r.tempo_no_setor_atual_formatado != "—" %}
-                                                        <span class="badge bg-warning bg-opacity-10 text-warning fw-semibold px-2 py-1">
-                                                            <i class="fa-solid fa-clock me-1"></i> {{ r.tempo_no_setor_atual_formatado }}
-                                                        </span>
-                                                    {% else %}
-                                                        <span class="text-muted">—</span>
-                                                    {% endif %}
-                                                </td>
-                                                <td class="text-nowrap text-muted">{{ r.atualizado_em|date:"d/m/Y H:i" }}</td>
-                                                <td>
-                                                                                {% if r.concluida %}
-                                                                                    <span class="badge bg-success bg-opacity-10 text-success fw-semibold px-2 py-1"><i class="fa-solid fa-circle-check me-1"></i> Concluída</span>
-                                                                                {% elif r.aguardando_saida %}
-                                                                                    <span class="badge bg-info bg-opacity-10 text-info fw-semibold px-2 py-1"><i class="fa-solid fa-arrow-right-from-bracket me-1"></i> Liberada</span>
-                                                                                {% else %}
-                                                                                    <span class="badge bg-warning bg-opacity-10 text-warning fw-semibold px-2 py-1"><i class="fa-solid fa-gears me-1"></i> Em Produção</span>
-                                                                                {% endif %}
-                                                                            </td>
-                                                                            <td class="text-end font-monospace small">
-                                                                                {% if r.peso %}
-                                                                                    {{ r.peso|quantidade }}
-                                                                                {% else %}
-                                                                                    <span class="text-muted">—</span>
-                                                                                {% endif %}
-                                                                            </td>
-                                                                            <td>
-                                                                                {% if r.quantidade_produzida_total is not None %}
-                                                        <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-2 py-1">
-                                                            <i class="fa-solid fa-boxes-stacked me-1"></i> {{ r.quantidade_produzida_total }}
-                                                        </span>
-                                                    {% else %}
-                                                        <span class="text-muted">—</span>
-                                                    {% endif %}
-                                                </td>
-                                                <td class="text-end pe-3">
-                                                    <div class="d-flex justify-content-end gap-1">
-                                                        <a href="{% url 'rastreio_op' r.op_id %}" class="btn-row btn-row-view" title="Abrir rastreio"><i class="fa-solid fa-eye"></i></a>
-                                                    </div>
-                                                </td>
-                                            </tr>
+                        {% for r in rastreios %}
+                        <tr>
+                            <td class="ps-3 fw-bold">{{ r.op_numero|default:r.op_id }}</td>
+                            <td title="{{ r.obra }}">{{ r.obra|default:"—" }}</td>
+                            <td title="{{ r.produto }}">{{ r.produto|default:"—" }}</td>
+                            <td title="{{ r.cliente }}">{{ r.cliente|default:"—" }}</td>
+                            <td>
+                                {% if r.tem_vidro is None %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold px-2 py-1">A definir</span>
+                                {% elif r.tem_vidro %}
+                                    <span class="badge bg-info bg-opacity-10 text-info fw-semibold px-2 py-1"><i class="fa-solid fa-check me-1"></i> Sim</span>
+                                {% else %}
+                                    <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold px-2 py-1">Não</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-3 py-2">{{ r.setor_atual_nome }}</span>
+                                    {% if r.movimentacoes|get_mesa_mesa %}
+                                        <span class="badge-mesa-lista" title="Mesa que produziu a OP">Mesa {{ r.movimentacoes|get_mesa_mesa }}</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td class="text-nowrap">
+                                {% if r.tempo_no_setor_atual_formatado and r.tempo_no_setor_atual_formatado != "—" %}
+                                    <span class="badge bg-warning bg-opacity-10 text-warning fw-semibold px-2 py-1">
+                                        {{ r.tempo_no_setor_atual_formatado }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-nowrap">{{ r.atualizado_em|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                {% if r.concluida %}
+                                    <span class="badge bg-success bg-opacity-10 text-success fw-semibold px-2 py-1"><i class="fa-solid fa-circle-check me-1"></i> Concluída</span>
+                                {% elif r.aguardando_saida %}
+                                    <span class="badge bg-info bg-opacity-10 text-info fw-semibold px-2 py-1"><i class="fa-solid fa-arrow-right-from-bracket me-1"></i> Liberada</span>
+                                {% else %}
+                                    <span class="badge bg-warning bg-opacity-10 text-warning fw-semibold px-2 py-1"><i class="fa-solid fa-gears me-1"></i> Em Produção</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                {% if r.peso %}{{ r.peso|quantidade }}{% else %}<span class="text-muted">—</span>{% endif %}
+                            </td>
+                            <td class="text-end pe-3">
+                                <div class="d-flex justify-content-end gap-1">
+                                    <a href="{% url 'rastreio_op' r.op_id %}" class="btn-row btn-row-view" title="Abrir rastreio"><i class="fa-solid fa-eye"></i></a>
+                                </div>
+                            </td>
+                        </tr>
                         {% empty %}
-                                                <tr>
-                                                    <td colspan="11" class="p-0">
+                        <tr>
+                            <td colspan="11" class="p-0">
                                 {% url 'rastreio_producao' as url_lista %}
                                 {% include 'core/partials/empty_state.html' with icone="fa-route" busca=filtros.q titulo_vazio="Nenhuma OP em rastreio" texto_vazio="Escaneie o QR Code de uma OP para iniciar o rastreio de produção." limpar_url=url_lista %}
                             </td>
@@ -309,22 +337,22 @@
     'use strict';
 
     // ---- Dados vindos da view (já filtrados pela barra de filtros) ----
-        const DADOS = {
-            tempoMedio: {{ tempo_setores_medio|safe }},
-            tempoTotal: {{ tempo_setores_total|safe }},
-            dist: {
-                setor:  {{ dist_setor|safe }},
-                status: {{ dist_status|safe }},
-                vidro:  {{ dist_vidro|safe }},
-            },
-            concluidas: {
-                        7:  {{ concluidas_7|safe }},
-                        30: {{ concluidas_30|safe }},
-                        90: {{ concluidas_90|safe }},
-                    },
-                    pesoSetor: {{ peso_por_setor|safe }},
-                    pesoSetorDetalhado: {{ peso_por_setor_detalhado|safe }},
-                };
+    let DADOS = {
+        tempoMedio: {{ tempo_setores_medio|safe }},
+        tempoTotal: {{ tempo_setores_total|safe }},
+        dist: {
+            setor:  {{ dist_setor|safe }},
+            status: {{ dist_status|safe }},
+            vidro:  {{ dist_vidro|safe }},
+        },
+        concluidas: {
+            7:  {{ concluidas_7|safe }},
+            30: {{ concluidas_30|safe }},
+            90: {{ concluidas_90|safe }},
+        },
+        pesoSetor: {{ peso_por_setor|safe }},
+        pesoSetorDetalhado: {{ peso_por_setor_detalhado|safe }},
+    };
 
     const CORES = ['#0b3882', '#4da6ff', '#16a34a', '#d97706', '#dc2626',
                    '#3b82f6', '#7c3aed', '#ec4899', '#06b6d4', '#94a3b8'];
@@ -332,15 +360,41 @@
     const eixoY = {
         beginAtZero: true,
         grid: { color: 'rgba(128,140,160,0.12)' },
-        ticks: { font: { size: 11 }, precision: 0 },
+        ticks: { font: { size: 12 }, precision: 0 },
     };
     const eixoX = {
         grid: { display: false },
-        ticks: { font: { size: 10 }, autoSkip: true, maxRotation: 0 },
+        ticks: { font: { size: 11 }, autoSkip: true, maxRotation: 0 },
     };
 
     function totalDe(serie) {
         return serie.reduce((s, d) => s + (d.quantidade || 0), 0);
+    }
+
+    // Tema: cores dos eixos/legendas acompanham claro/escuro.
+    function corTexto() {
+        return document.documentElement.getAttribute('data-bs-theme') === 'dark'
+            ? '#cbd5e1' : '#475569';
+    }
+    function estiloEixos() {
+        const cor = corTexto();
+        return {
+            y: { ...eixoY, ticks: { ...eixoY.ticks, color: cor } },
+            x: { ...eixoX, ticks: { ...eixoX.ticks, color: cor } },
+        };
+    }
+    function aplicarTema() {
+        const eixos = estiloEixos();
+        [graficoTempo, graficoConc, graficoPeso].forEach(function (g) {
+            g.options.scales.x = eixos.x;
+            g.options.scales.y = eixos.y;
+        });
+        const escuro = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+        graficoDist.options.plugins.legend.labels.color = corTexto();
+        graficoDist.data.datasets.forEach(function (ds) {
+            ds.borderColor = escuro ? 'rgba(15,23,42,0.85)' : 'rgba(255,255,255,0.85)';
+        });
+        [graficoTempo, graficoDist, graficoConc, graficoPeso].forEach(function (g) { g.update(); });
     }
 
     // ================= Gráfico 1: Tempo por Setor =================
@@ -356,7 +410,6 @@
                     legend: { display: false },
                     tooltip: {
                         callbacks: {
-                            // Mostra o valor já formatado em h/min, não o número cru.
                             label: (ctx) => ' ' + (ctx.dataset.textos[ctx.dataIndex] || '—'),
                         },
                     },
@@ -392,8 +445,8 @@
                 maintainAspectRatio: false,
                 plugins: {
                     legend: {
-                        position: 'right',
-                        labels: { font: { size: 11 }, padding: 8, boxWidth: 12 },
+                        position: 'bottom',
+                        labels: { font: { size: 12 }, padding: 10, boxWidth: 12, usePointStyle: true },
                     },
                     tooltip: {
                         callbacks: {
@@ -465,116 +518,200 @@
         graficoConc.update();
 
         const total = totalDe(serie);
-                document.getElementById('concResumo').innerHTML = total
-                    ? `<i class="fa-solid fa-flag-checkered"></i> ${total} concluída${total === 1 ? '' : 's'} nos últimos ${dias} dias`
-                    : `<i class="fa-solid fa-circle-info"></i> Nenhuma conclusão nos últimos ${dias} dias.`;
-            }
+        document.getElementById('concResumo').innerHTML = total
+            ? `<i class="fa-solid fa-flag-checkered"></i> ${total} concluída${total === 1 ? '' : 's'} nos últimos ${dias} dias`
+            : `<i class="fa-solid fa-circle-info"></i> Nenhuma conclusão nos últimos ${dias} dias.`;
+    }
 
-            // ================= Gráfico 4: Peso por Setor =================
-            const graficoPeso = new Chart(
-                    document.getElementById('graficoPesoSetor').getContext('2d'),
-                    {
-                        type: 'bar',
-                        data: { labels: [], datasets: [] },
-                        options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
-                            indexAxis: 'y',
-                            layout: {
-                                padding: {
-                                    left: 10,
-                                    right: 10,
-                                    top: 10,
-                                    bottom: 10
-                                }
-                            },
-                            plugins: {
-                                legend: { display: false },
-                                tooltip: {
-                                    callbacks: {
-                                        label: (ctx) => ' ' + (ctx.dataset.textos[ctx.dataIndex] || '—'),
-                                    },
-                                },
-                            },
-                            scales: {
-                                x: { ...eixoX, beginAtZero: true, max: Math.max(...(DADOS.pesoSetor?.map(s => s.valor) || [0])) * 1.15 },
-                                y: { ...eixoY, ticks: { font: { size: 10 }, maxRotation: 0, minRotation: 0 } },
-                            },
+    // ================= Gráfico 4: Peso por Setor =================
+    const graficoPeso = new Chart(
+        document.getElementById('graficoPesoSetor').getContext('2d'),
+        {
+            type: 'bar',
+            data: { labels: [], datasets: [] },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: 'y',
+                layout: { padding: { left: 10, right: 10, top: 10, bottom: 10 } },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => ' ' + (ctx.dataset.textos[ctx.dataIndex] || '—'),
                         },
-                    }
-                );
+                    },
+                },
+                scales: {
+                    x: { ...eixoX, beginAtZero: true },
+                    y: { ...eixoY, ticks: { font: { size: 11 }, maxRotation: 0, minRotation: 0 } },
+                },
+            },
+        }
+    );
 
-            function renderPeso(setor) {
-                                        let serie;
-                                        if (setor && setor !== 'todos') {
-                                            // Filtra pelo setor específico usando os dados detalhados
-                                            const detalhado = DADOS.pesoSetorDetalhado || [];
-                                            const item = detalhado.find(d => d.codigo === setor);
-                                            serie = item ? [item] : [];
-                                        } else {
-                                            // Mostra todos os setores
-                                            serie = DADOS.pesoSetor || [];
-                                        }
-                                        graficoPeso.data.labels = serie.map((s) => s.nome);
-                                        graficoPeso.data.datasets = [{
-                                            label: 'Peso (kg)',
-                                            data: serie.map((s) => s.valor),
-                                            textos: serie.map((s) => s.texto),
-                                            backgroundColor: serie.map((_, i) => CORES[i % CORES.length]),
-                                            borderRadius: 6,
-                                            borderSkipped: false,
-                                            maxBarThickness: 32,
-                                            barPercentage: 0.7,
-                                            categoryPercentage: 0.8,
-                                        }];
-                                        graficoPeso.update();
+    function renderPeso(setor) {
+        let serie;
+        if (setor && setor !== 'todos') {
+            const detalhado = DADOS.pesoSetorDetalhado || [];
+            const item = detalhado.find(d => d.codigo === setor);
+            serie = item ? [item] : [];
+        } else {
+            serie = DADOS.pesoSetor || [];
+        }
+        graficoPeso.data.labels = serie.map((s) => s.nome);
+        graficoPeso.data.datasets = [{
+            label: 'Peso (kg)',
+            data: serie.map((s) => s.valor),
+            textos: serie.map((s) => s.texto),
+            backgroundColor: serie.map((_, i) => CORES[i % CORES.length]),
+            borderRadius: 6,
+            borderSkipped: false,
+            maxBarThickness: 32,
+            barPercentage: 0.7,
+            categoryPercentage: 0.8,
+        }];
+        // Eixo X acompanha a seleção atual (antes ficava travado no máximo global).
+        const maior = Math.max(0, ...serie.map(s => s.valor || 0));
+        graficoPeso.options.scales.x.max = maior > 0 ? maior * 1.15 : undefined;
+        graficoPeso.update();
 
-                                        const totalKg = serie.reduce((s, d) => s + (d.valor || 0), 0);
-                                        const totalFmt = totalKg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-                                        const label = setor && setor !== 'todos' 
-                                            ? (DADOS.pesoSetorDetalhado?.find(d => d.codigo === setor)?.nome || setor)
-                                            : 'total';
-                                        document.getElementById('pesoResumo').innerHTML = totalKg
-                                            ? `<i class="fa-solid fa-weight-hanging"></i> ${totalFmt} kg (${label})`
-                                            : '<i class="fa-solid fa-circle-info"></i> Sem dados de peso para os filtros aplicados.';
-                                    }
+        const totalKg = serie.reduce((s, d) => s + (d.valor || 0), 0);
+        const totalFmt = totalKg.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        const label = setor && setor !== 'todos'
+            ? (DADOS.pesoSetorDetalhado?.find(d => d.codigo === setor)?.nome || setor)
+            : 'total';
+        document.getElementById('pesoResumo').innerHTML = totalKg
+            ? `<i class="fa-solid fa-weight-hanging"></i> ${totalFmt} kg (${label})`
+            : '<i class="fa-solid fa-circle-info"></i> Sem dados de peso para os filtros aplicados.';
+    }
 
-            // ================= Liga os botões de cada gráfico =================
-                // Um listener por grupo: troca a opção sem recarregar a página.
-                const renderizadores = {
-                    tempo: renderTempo,
-                    dist: renderDist,
-                    dias: renderConc,
-                    peso: renderPeso,
-                };
+    // ================= Liga os botões de cada gráfico =================
+    const renderizadores = {
+        tempo: renderTempo,
+        dist: renderDist,
+        dias: renderConc,
+        peso: renderPeso,
+    };
 
     document.querySelectorAll('.chart-toggle').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const grupo = btn.getAttribute('data-grupo');
             const valor = btn.getAttribute('data-valor');
-
-            // marca só o botão clicado dentro do seu grupo
             document.querySelectorAll(`.chart-toggle[data-grupo="${grupo}"]`)
                 .forEach((b) => b.classList.toggle('active', b === btn));
-
             const render = renderizadores[grupo];
             if (render) render(valor);
         });
     });
 
     // ================= Estado inicial =================
-    // Os gráficos de tempo e distribuição acompanham os botões que já vêm
-    // marcados como ativos no HTML, então o servidor e a tela nunca divergem.
     function valorAtivo(grupo, padrao) {
         const ativo = document.querySelector(`.chart-toggle[data-grupo="${grupo}"].active`);
         return ativo ? ativo.getAttribute('data-valor') : padrao;
     }
-
     renderTempo(valorAtivo('tempo', 'medio'));
-            renderDist(valorAtivo('dist', 'setor'));
-            renderConc(valorAtivo('dias', '7'));
-            renderPeso(valorAtivo('peso', 'todos'));
-    })();
+    renderDist(valorAtivo('dist', 'setor'));
+    renderConc(valorAtivo('dias', '7'));
+    renderPeso(valorAtivo('peso', 'todos'));
+    aplicarTema();
+
+    // ================= Minimizar/expandir gráficos =================
+    // Minimizado: gráficos somem e a tabela ocupa a altura liberada.
+    // Preferência salva no localStorage para sobreviver a recarregamentos.
+    const btnCharts = document.getElementById('btnCharts');
+    const areaGraficos = document.getElementById('areaGraficos');
+    const painel = document.getElementById('painelRastreio');
+    const CHAVE = 'casanova_rastreio_graficos_minimizados';
+
+    function aplicarGraficos(minimizado) {
+        areaGraficos.style.display = minimizado ? 'none' : '';
+        painel.classList.toggle('graficos-minimizados', minimizado);
+        btnCharts.setAttribute('aria-expanded', String(!minimizado));
+        document.getElementById('txtCharts').textContent = minimizado
+            ? 'Mostrar gráficos' : 'Minimizar gráficos';
+        document.getElementById('icoCharts').className = minimizado
+            ? 'fa-solid fa-chart-column me-2' : 'fa-solid fa-chart-pie me-2';
+        try { localStorage.setItem(CHAVE, minimizado ? '1' : '0'); } catch (e) {}
+        if (!minimizado) {
+            requestAnimationFrame(function () {
+                [graficoTempo, graficoDist, graficoConc, graficoPeso].forEach(g => g.resize());
+            });
+        }
+    }
+
+    let minimizado = false;
+    try { minimizado = localStorage.getItem(CHAVE) === '1'; } catch (e) {}
+    aplicarGraficos(minimizado);
+
+    btnCharts.addEventListener('click', function () {
+        minimizado = !minimizado;
+        aplicarGraficos(minimizado);
+    });
+
+    // Tema mudou no base.html (data-bs-theme) → atualiza cores dos gráficos.
+    const observer = new MutationObserver(aplicarTema);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
+
+    // ================= Atualização automática (30s) =================
+    // Só gráficos e valores de peso. A tabela, os filtros e o scroll ficam intactos.
+    const ATUALIZA_SEGUNDOS = 30;
+    let atualizando = false;
+
+    function atualizarPainel() {
+        if (atualizando || document.hidden) return;
+        atualizando = true;
+        fetch(window.location.href, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            cache: 'no-cache'
+        })
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+
+            // --- Novos dados dos gráficos: lê o objeto DADOS do HTML recebido ---
+            // O bloco vem como "let DADOS = { ... };" dentro do <script>.
+            const scripts = Array.from(doc.querySelectorAll('script'));
+            let atualizado = false;
+            scripts.forEach(function (sc) {
+                const txt = sc.textContent || '';
+                const m = txt.match(/DADOS\s*=\s*(\{[\s\S]*?\});/);
+                if (!m) return;
+                try {
+                    // O texto é um literal de objeto JS gerado pelo próprio servidor.
+                    // Function() avalia chaves não-cotadas e strings com segurança aqui.
+                    const novo = Function('return ' + m[1])();
+                    if (novo && novo.tempoMedio) {
+                        DADOS = novo;
+                        renderTempo(valorAtivo('tempo', 'medio'));
+                        renderDist(valorAtivo('dist', 'setor'));
+                        renderConc(valorAtivo('dias', '7'));
+                        renderPeso(valorAtivo('peso', 'todos'));
+                        atualizado = true;
+                    }
+                } catch (e) { /* mantém os dados atuais se não der para parsear */ }
+            });
+
+            // --- Novos valores de peso (cards .kpi-peso) ---
+            document.querySelectorAll('.kpi-peso').forEach(function (card, i) {
+                const novo = doc.querySelectorAll('.kpi-peso')[i];
+                if (!novo) return;
+                const valor = card.querySelector('.kpi-value');
+                const novoValor = novo.querySelector('.kpi-value');
+                if (valor && novoValor) valor.innerHTML = novoValor.innerHTML;
+            });
+
+            if (!atualizado) {
+                // fallback: recarrega só se não conseguiu atualizar os gráficos
+                console.warn('Rastreio: não foi possível atualizar os gráficos neste ciclo.');
+            }
+        })
+        .catch(function (err) { console.error('Erro ao atualizar painel:', err); })
+        .finally(function () { atualizando = false; });
+    }
+
+    setInterval(atualizarPainel, ATUALIZA_SEGUNDOS * 1000);
+})();
 </script>
 
 {% include 'core/partials/tabela_redimensionavel.html' with tabela_id="tabelaRastreio" storage_key="casanova_rastreio_larguras" %}

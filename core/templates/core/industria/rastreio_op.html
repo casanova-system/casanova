@@ -3,7 +3,7 @@
 {% load rastreio_extras %}
 
 {% block content %}
-<div class="container-fluid px-4 py-3">
+<div class="container-fluid px-4 py-3 detalhe-rastreio">
 
     {% include 'core/partials/messages.html' %}
 
@@ -17,132 +17,111 @@
     </div>
     {% endif %}
 
-    <!-- Cabeçalho com breadcrumb -->
-    <div class="d-flex justify-content-between align-items-start mb-4 flex-wrap gap-3">
-        <div>
-            <nav aria-label="breadcrumb" class="mb-2">
-                <ol class="breadcrumb mb-0" style="font-size: 0.75rem;">
+    <!-- Cabeçalho -->
+    <div class="detalhe-topo mb-4">
+        <div class="detalhe-topo-info">
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-2">
                     <li class="breadcrumb-item"><a href="{% url 'menu_principal' %}" class="text-decoration-none">Início</a></li>
                     <li class="breadcrumb-item"><a href="{% url 'rastreio_producao' %}" class="text-decoration-none">Rastreio</a></li>
                     <li class="breadcrumb-item active" aria-current="page">OP {{ info.op_numero }}</li>
                 </ol>
             </nav>
-            <h1 class="page-title mb-1">Rastreio de Produção</h1>
-            <p class="page-subtitle mb-0">Acompanhamento detalhado da OP {{ info.op_numero }}</p>
+            <div class="detalhe-titulo">
+                <span class="detalhe-titulo-label">Ordem de Produção</span>
+                <h1 class="detalhe-titulo-numero">{{ info.op_numero }}</h1>
+                <p class="detalhe-subtitulo mb-0">{{ info.obra }} · {{ info.variante|default:info.produto }}</p>
+            </div>
         </div>
-        <div class="d-flex gap-2">
-            <a href="{% url 'rastreio_producao' %}" class="btn-action btn-action-secondary">
-                <i class="fa-solid fa-arrow-left"></i> Voltar
-            </a>
-        </div>
+        <a href="{% url 'rastreio_producao' %}" class="btn-action btn-action-secondary">
+            <i class="fa-solid fa-arrow-left"></i> Voltar à lista
+        </a>
     </div>
 
     {% if erro_conexao %}
-    <div class="alert alert-warning d-flex align-items-center gap-2 py-2 small mb-3" role="alert">
+    <div class="alert alert-warning d-flex align-items-center gap-2 py-2 mb-3" role="alert">
         <i class="fa-solid fa-triangle-exclamation"></i>
         <div>Não foi possível consultar o ERP Faktory. O rastreio continua funcionando com os dados locais.</div>
     </div>
     {% endif %}
 
-    <!-- Grid de informações da OP -->
+    <!-- Resumo: status, setor, tempo, quantidade -->
     <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <div class="d-flex align-items-center gap-2 mb-2">
-                        <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: var(--cv-blue-soft); color: var(--cv-blue);">
-                            <i class="fa-solid fa-building"></i>
-                        </div>
-                        <span class="text-muted small fw-semibold text-uppercase">Obra</span>
-                    </div>
-                    <div class="fw-bold fs-5">{{ info.obra }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <div class="d-flex align-items-center gap-2 mb-2">
-                        <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(22, 163, 74, 0.1); color: #16a34a;">
-                            <i class="fa-solid fa-box"></i>
-                        </div>
-                        <span class="text-muted small fw-semibold text-uppercase">Variante</span>
-                    </div>
-                    <div class="fw-bold fs-5">{{ info.variante }}</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <div class="d-flex align-items-center gap-2 mb-2">
-                        <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(217, 119, 6, 0.1); color: #d97706;">
-                            <i class="fa-solid fa-gears"></i>
-                        </div>
-                        <span class="text-muted small fw-semibold text-uppercase">Status</span>
-                    </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="detalhe-kpi" style="--kpi-color: #0b3882;">
+                <div class="detalhe-kpi-label">Status</div>
+                <div class="detalhe-kpi-valor">
                     {% if rastreio and rastreio.concluida %}
-                        <span class="badge bg-success bg-opacity-10 text-success fw-semibold px-3 py-2"><i class="fa-solid fa-circle-check me-1"></i> Concluída</span>
+                        <span class="status-badge status-ok"><i class="fa-solid fa-circle-check me-1"></i> Concluída</span>
                     {% elif rastreio %}
-                        <span class="badge bg-warning bg-opacity-10 text-warning fw-semibold px-3 py-2"><i class="fa-solid fa-gears me-1"></i> Em Produção</span>
+                        <span class="status-badge status-producao"><i class="fa-solid fa-gears me-1"></i> Em Produção</span>
                     {% else %}
-                        <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold px-3 py-2">Não iniciada</span>
+                        <span class="status-badge status-neutro">Não iniciada</span>
                     {% endif %}
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-body">
-                    <div class="d-flex align-items-center gap-2 mb-2">
-                        <div class="d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
-                            <i class="fa-solid fa-clock"></i>
-                        </div>
-                        <span class="text-muted small fw-semibold text-uppercase">Tempo no Setor</span>
-                    </div>
-                    <div class="fw-bold fs-5">
-                        {% if rastreio and not rastreio.concluida %}
-                            {{ rastreio.tempo_no_setor_atual_formatado }}
-                        {% elif rastreio and rastreio.concluida %}
-                            Finalizada
-                        {% else %}
-                            —
-                        {% endif %}
-                    </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="detalhe-kpi" style="--kpi-color: #0b3882;">
+                <div class="detalhe-kpi-label">Setor Atual</div>
+                <div class="detalhe-kpi-valor">{{ setor_atual.nome|default:rastreio.setor_atual_nome|default:"—" }}</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="detalhe-kpi" style="--kpi-color: #d97706;">
+                <div class="detalhe-kpi-label">Tempo no Setor</div>
+                <div class="detalhe-kpi-valor">
+                    {% if rastreio and not rastreio.concluida %}
+                        {{ rastreio.tempo_no_setor_atual_formatado }}
+                    {% elif rastreio and rastreio.concluida %}
+                        Finalizada
+                    {% else %}—{% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="detalhe-kpi" style="--kpi-color: #16a34a;">
+                <div class="detalhe-kpi-label">Quantidade</div>
+                <div class="detalhe-kpi-valor">
+                    {% if rastreio and rastreio.quantidade_produzida_total %}
+                        {{ rastreio.quantidade_produzida_total }}{% if rastreio.quantidade_total %} / {{ rastreio.quantidade_total }}{% endif %}
+                    {% elif rastreio and rastreio.quantidade_total %}
+                        0 / {{ rastreio.quantidade_total }}
+                    {% else %}—{% endif %}
                 </div>
             </div>
         </div>
     </div>
 
     {% if obra_op %}
-    <!-- Dados da OP (lançamento manual) -->
+    <!-- Dados técnicos da OP -->
     <div class="card shadow-sm border-0 mb-4">
+        <div class="card-header list-card-header">
+            <h5 class="list-card-title"><i class="fa-solid fa-file-lines me-2 text-primary"></i> Dados Técnicos</h5>
+        </div>
         <div class="card-body">
-            <div class="d-flex align-items-center gap-2 mb-3">
-                <i class="fa-solid fa-file-lines text-primary"></i>
-                <span class="text-muted small fw-semibold text-uppercase">Dados da OP</span>
-            </div>
-            <div class="row g-2 small">
-                <div class="col-md-3"><span class="text-muted">Item:</span> <strong>{{ obra_op.item|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Código:</span> <strong>{{ obra_op.codigo|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Cliente:</span> <strong>{{ obra_op.cliente|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Person/Autovolume:</span> <strong>{{ obra_op.person_autovolume|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Obra:</span> <strong>{{ obra_op.obra|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Qtd:</span> <strong>{{ obra_op.qtd|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">L (mm):</span> <strong>{{ obra_op.largura|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">H (mm):</span> <strong>{{ obra_op.altura|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Peso:</span> <strong>{{ obra_op.peso|peso }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Área:</span> <strong>{{ obra_op.area|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Localização:</span> <strong>{{ obra_op.localizacao|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Tipologia:</span> <strong>{{ obra_op.tipologia|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Sistema:</span> <strong>{{ obra_op.sistema|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Linha:</span> <strong>{{ obra_op.linha|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Fabricante:</span> <strong>{{ obra_op.fabricante|default:"—" }}</strong></div>
-                <div class="col-md-3"><span class="text-muted">Data OP:</span> <strong>{{ obra_op.data_op|default:"—" }}</strong></div>
+            <div class="detalhe-dados">
+                <div class="detalhe-dado"><span>Item</span><strong>{{ obra_op.item|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Código</span><strong>{{ obra_op.codigo|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Cliente</span><strong>{{ obra_op.cliente|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Person/Autovolume</span><strong>{{ obra_op.person_autovolume|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Obra</span><strong>{{ obra_op.obra|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Qtd</span><strong>{{ obra_op.qtd|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Largura (mm)</span><strong>{{ obra_op.largura|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Altura (mm)</span><strong>{{ obra_op.altura|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Peso</span><strong>{{ obra_op.peso|peso }}</strong></div>
+                <div class="detalhe-dado"><span>Área</span><strong>{{ obra_op.area|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Localização</span><strong>{{ obra_op.localizacao|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Tipologia</span><strong>{{ obra_op.tipologia|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Sistema</span><strong>{{ obra_op.sistema|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Linha</span><strong>{{ obra_op.linha|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Fabricante</span><strong>{{ obra_op.fabricante|default:"—" }}</strong></div>
+                <div class="detalhe-dado"><span>Data OP</span><strong>{{ obra_op.data_op|default:"—" }}</strong></div>
             </div>
         </div>
     </div>
     {% endif %}
+
     <!-- Produto -->
     <div class="card shadow-sm border-0 mb-4">
         <div class="card-body py-3">
@@ -150,7 +129,7 @@
                 <i class="fa-solid fa-tag text-primary"></i>
                 <span class="text-muted small fw-semibold text-uppercase">Produto</span>
             </div>
-            <div class="fw-semibold" style="font-size: 0.9rem; line-height: 1.5;">{{ info.produto }}</div>
+            <div class="detalhe-produto">{{ info.produto }}</div>
         </div>
     </div>
 
@@ -177,7 +156,7 @@
         <div class="card-header list-card-header">
             <h5 class="list-card-title"><i class="fa-solid fa-route me-2 text-primary"></i> Fluxo de Produção</h5>
             {% if rastreio.concluida %}
-                <span class="badge bg-success bg-opacity-10 text-success fw-semibold px-2 py-1">
+                <span class="badge bg-success bg-opacity-10 text-success fw-semibold px-3 py-2">
                     <i class="fa-solid fa-circle-check me-1"></i> Concluída
                 </span>
             {% endif %}
@@ -186,24 +165,22 @@
             <div class="fluxo-producao">
                 {% for f in fluxo %}
                     <div class="fluxo-setor {{ f.estado }}{% if f.estado == 'atual' %} pulso{% endif %}">
-                                            <div class="fluxo-icone">
-                                                {% if f.estado == 'concluido' %}
-                                                    <i class="fa-solid fa-check"></i>
-                                                {% elif f.estado == 'atual' %}
-                                                    <i class="fa-solid {{ f.icone }}"></i>
-                                                {% else %}
-                                                    <i class="fa-solid {{ f.icone }}"></i>
-                                                {% endif %}
-                                            </div>
-                                            <div class="fluxo-nome">{{ f.nome }}
-                                                                                            {% if f.codigo == 'mesa' and movimentacoes|get_mesa_mesa %}
-                                                    <span class="badge bg-info bg-opacity-10 text-info fw-semibold ms-2">
-                                                                                                            <i class="fa-solid fa-table-cells me-1"></i> Mesa {{ movimentacoes|get_mesa_mesa }}
-                                                    </span>
-                                                {% endif %}
-                                            </div>
-                                            {% if f.tempo %}<div class="fluxo-tempo">{{ f.tempo }}</div>{% endif %}
-                                        </div>
+                        <div class="fluxo-icone">
+                            {% if f.estado == 'concluido' %}
+                                <i class="fa-solid fa-check"></i>
+                            {% else %}
+                                <i class="fa-solid {{ f.icone }}"></i>
+                            {% endif %}
+                        </div>
+                        <div class="fluxo-nome">{{ f.nome }}
+                            {% if f.codigo == 'mesa' and movimentacoes|get_mesa_mesa %}
+                                <span class="badge bg-info bg-opacity-10 text-info fw-semibold ms-2">
+                                    Mesa {{ movimentacoes|get_mesa_mesa }}
+                                </span>
+                            {% endif %}
+                        </div>
+                        {% if f.tempo %}<div class="fluxo-tempo">{{ f.tempo }}</div>{% endif %}
+                    </div>
                 {% endfor %}
             </div>
         </div>
@@ -211,7 +188,6 @@
 
     <!-- Estado atual e ações -->
     <div class="row g-3 mb-4">
-        <!-- Card: Setor Atual -->
         <div class="col-lg-5">
             <div class="rastreio-painel h-100">
                 <div class="rastreio-painel-head">
@@ -296,7 +272,7 @@
             </div>
         </div>
 
-        <!-- Card: Ações -->
+        <!-- Ações -->
         <div class="col-lg-7">
             <div class="rastreio-painel h-100">
                 <div class="rastreio-painel-head">
@@ -305,96 +281,92 @@
                 </div>
 
                 {% if not rastreio.concluida %}
-                                    {% if not rastreio.aguardando_saida %}
-                                        {% if rastreio.setor_atual == 'mesa' %}
-                                            <!-- Fluxo Mesa: passo 1 - escolher mesa -->
-                                            {% if not mesa_selecionada %}
-                                            <form method="POST" action="{% url 'registrar_movimentacao' op_id %}" class="rastreio-acao-form">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="acao" value="saida">
-                                                <div class="rastreio-acao-campo">
-                                                    <label class="rastreio-acao-label">Selecione a mesa (1 a 7)</label>
-                                                    <div class="rastreio-acao-linha rastreio-mesa-btns">
-                                                        {% for m in "1234567" %}
-                                                        <button type="submit" name="mesa" value="{{ m }}" class="btn-acao btn-acao-primario" style="min-width: 80px;">
-                                                            Mesa {{ m }}
-                                                        </button>
-                                                        {% endfor %}
-                                                    </div>
-                                                </div>
-                                            </form>
-                                            <!-- Fluxo Mesa: passo 2 - escolher vidro -->
-                                            {% elif mesa_selecionada and not vidro_selecionado %}
-                                            <form method="POST" action="{% url 'registrar_movimentacao' op_id %}" class="rastreio-acao-form">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="acao" value="saida">
-                                                <input type="hidden" name="mesa" value="{{ mesa_selecionada }}">
-                                                <div class="rastreio-acao-campo">
-                                                    <label class="rastreio-acao-label">Mesa {{ mesa_selecionada }} — Esta OP tem vidro?</label>
-                                                    <div class="rastreio-acao-linha rastreio-vidro-btns">
-                                                        <button type="submit" name="vidro" value="sim" class="btn-acao btn-acao-ok">
-                                                            <i class="fa-solid fa-check"></i> Sim
-                                                        </button>
-                                                        <button type="submit" name="vidro" value="nao" class="btn-acao btn-acao-neutro">
-                                                            <i class="fa-solid fa-xmark"></i> Não
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </form>
-                                            <!-- Fluxo Mesa: ambos selecionados - mostrar resumo e confirmar -->
-                                            {% else %}
-                                            <div class="rastreio-aviso rastreio-aviso-ok">
-                                                <i class="fa-solid fa-circle-check"></i>
-                                                <div>
-                                                    <strong>Mesa {{ mesa_selecionada }} selecionada</strong>
-                                                    <span>Vidro: {% if vidro_selecionado == 'sim' %}Sim{% else %}Não{% endif %}</span>
-                                                </div>
-                                            </div>
-                                            <form method="POST" action="{% url 'registrar_movimentacao' op_id %}" class="rastreio-acao-form">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="acao" value="saida">
-                                                <input type="hidden" name="mesa" value="{{ mesa_selecionada }}">
-                                                <input type="hidden" name="vidro" value="{{ vidro_selecionado }}">
-                                                <div class="rastreio-acao-campo">
-                                                    <label class="rastreio-acao-label">Quantidade produzida (opcional)</label>
-                                                    <div class="rastreio-acao-linha">
-                                                        <input type="number" name="quantidade_produzida"
-                                                               class="rastreio-acao-input" placeholder="0"
-                                                               inputmode="numeric" min="0" max="99999">
-                                                        <input type="text" name="observacao"
-                                                               class="rastreio-acao-input rastreio-acao-input-obs"
-                                                               placeholder="Observação / B.O. (opcional)">
-                                                    </div>
-                                                </div>
-                                                <button type="submit" class="btn-acao btn-acao-primario btn-acao-largo">
-                                                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                                                    Confirmar e liberar
-                                                </button>
-                                            </form>
-                                            {% endif %}
-                                        {% else %}
-                                            <!-- Outros setores: formulário padrão -->
-                                            <form method="POST" action="{% url 'registrar_movimentacao' op_id %}" class="rastreio-acao-form">
-                                                {% csrf_token %}
-                                                <input type="hidden" name="acao" value="saida">
-                                                <div class="rastreio-acao-campo">
-                                                    <label class="rastreio-acao-label">Quantidade produzida neste setor</label>
-                                                    <div class="rastreio-acao-linha">
-                                                        <input type="number" name="quantidade_produzida"
-                                                               class="rastreio-acao-input" placeholder="0"
-                                                               inputmode="numeric" min="0" max="99999">
-                                                        <input type="text" name="observacao"
-                                                               class="rastreio-acao-input rastreio-acao-input-obs"
-                                                               placeholder="Observação / B.O. (opcional)">
-                                                    </div>
-                                                </div>
-                                                <button type="submit" class="btn-acao btn-acao-primario btn-acao-largo">
-                                                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                                                    Finalizar e liberar do setor
-                                                </button>
-                                            </form>
-                                        {% endif %}
-                                    {% else %}
+                    {% if not rastreio.aguardando_saida %}
+                        {% if rastreio.setor_atual == 'mesa' %}
+                            {% if not mesa_selecionada %}
+                            <form method="POST" action="{% url 'registrar_movimentacao' op_id %}" class="rastreio-acao-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="acao" value="saida">
+                                <div class="rastreio-acao-campo">
+                                    <label class="rastreio-acao-label">Selecione a mesa (1 a 7)</label>
+                                    <div class="rastreio-acao-linha rastreio-mesa-btns">
+                                        {% for m in "1234567" %}
+                                        <button type="submit" name="mesa" value="{{ m }}" class="btn-acao btn-acao-primario" style="min-width: 80px;">
+                                            Mesa {{ m }}
+                                        </button>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </form>
+                            {% elif mesa_selecionada and not vidro_selecionado %}
+                            <form method="POST" action="{% url 'registrar_movimentacao' op_id %}" class="rastreio-acao-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="acao" value="saida">
+                                <input type="hidden" name="mesa" value="{{ mesa_selecionada }}">
+                                <div class="rastreio-acao-campo">
+                                    <label class="rastreio-acao-label">Mesa {{ mesa_selecionada }} — Esta OP tem vidro?</label>
+                                    <div class="rastreio-acao-linha rastreio-vidro-btns">
+                                        <button type="submit" name="vidro" value="sim" class="btn-acao btn-acao-ok">
+                                            <i class="fa-solid fa-check"></i> Sim
+                                        </button>
+                                        <button type="submit" name="vidro" value="nao" class="btn-acao btn-acao-neutro">
+                                            <i class="fa-solid fa-xmark"></i> Não
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                            {% else %}
+                            <div class="rastreio-aviso rastreio-aviso-ok">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <div>
+                                    <strong>Mesa {{ mesa_selecionada }} selecionada</strong>
+                                    <span>Vidro: {% if vidro_selecionado == 'sim' %}Sim{% else %}Não{% endif %}</span>
+                                </div>
+                            </div>
+                            <form method="POST" action="{% url 'registrar_movimentacao' op_id %}" class="rastreio-acao-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="acao" value="saida">
+                                <input type="hidden" name="mesa" value="{{ mesa_selecionada }}">
+                                <input type="hidden" name="vidro" value="{{ vidro_selecionado }}">
+                                <div class="rastreio-acao-campo">
+                                    <label class="rastreio-acao-label">Quantidade produzida (opcional)</label>
+                                    <div class="rastreio-acao-linha">
+                                        <input type="number" name="quantidade_produzida"
+                                               class="rastreio-acao-input" placeholder="0"
+                                               inputmode="numeric" min="0" max="99999">
+                                        <input type="text" name="observacao"
+                                               class="rastreio-acao-input rastreio-acao-input-obs"
+                                               placeholder="Observação / B.O. (opcional)">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn-acao btn-acao-primario btn-acao-largo">
+                                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                                    Confirmar e liberar
+                                </button>
+                            </form>
+                            {% endif %}
+                        {% else %}
+                        <form method="POST" action="{% url 'registrar_movimentacao' op_id %}" class="rastreio-acao-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="acao" value="saida">
+                            <div class="rastreio-acao-campo">
+                                <label class="rastreio-acao-label">Quantidade produzida neste setor</label>
+                                <div class="rastreio-acao-linha">
+                                    <input type="number" name="quantidade_produzida"
+                                           class="rastreio-acao-input" placeholder="0"
+                                           inputmode="numeric" min="0" max="99999">
+                                    <input type="text" name="observacao"
+                                           class="rastreio-acao-input rastreio-acao-input-obs"
+                                           placeholder="Observação / B.O. (opcional)">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-acao btn-acao-primario btn-acao-largo">
+                                <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                                Finalizar e liberar do setor
+                            </button>
+                        </form>
+                        {% endif %}
+                    {% else %}
                         <div class="rastreio-aviso rastreio-aviso-info">
                             <i class="fa-solid fa-circle-info"></i>
                             <div>
@@ -450,7 +422,7 @@
     <div class="card shadow-sm border-0">
         <div class="card-header list-card-header">
             <h5 class="list-card-title"><i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i> Histórico de Movimentações</h5>
-            <span class="badge bg-secondary bg-opacity-10 text-secondary fw-semibold px-2 py-1">{{ movimentacoes|length }} registro{{ movimentacoes|length|pluralize }}</span>
+            <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-3 py-2">{{ movimentacoes|length }} registro{{ movimentacoes|length|pluralize }}</span>
         </div>
         <div class="card-body p-0">
             <div class="table-responsive">
@@ -473,64 +445,38 @@
                         <tr>
                             <td class="ps-3 text-muted fw-semibold">{{ forloop.counter }}</td>
                             <td>
-                                                            <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-2 py-1">
-                                                                {% if m.setor == 'estoque' %}<i class="fa-solid fa-warehouse me-1"></i>
-                                                                {% elif m.setor == 'separacao' %}<i class="fa-solid fa-boxes-stacked me-1"></i>
-                                                                {% elif m.setor == 'corte' %}<i class="fa-solid fa-scissors me-1"></i>
-                                                                {% elif m.setor == 'usinagem' %}<i class="fa-solid fa-gears me-1"></i>
-                                                                {% elif m.setor == 'mesa' %}<i class="fa-solid fa-table-cells me-1"></i>
-                                                                {% elif m.setor == 'encaixilhamento' %}<i class="fa-solid fa-border-all me-1"></i>
-                                                                {% elif m.setor == 'expedicao' %}<i class="fa-solid fa-truck me-1"></i>
-                                                                {% else %}<i class="fa-solid fa-industry me-1"></i>{% endif %}
-                                                                {{ m.setor_nome }}
-                                                                {% if m.setor == 'mesa' and m.mesa %}
-                                                                    <span class="ms-2 badge bg-info bg-opacity-10 text-info fw-semibold px-2 py-1">
-                                                                        <i class="fa-solid fa-table-cells me-1"></i> Mesa {{ m.mesa }}
-                                                                    </span>
-                                                                {% endif %}
-                                                            </span>
-                                                        </td>
+                                <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-3 py-2">
+                                    {{ m.setor_nome }}
+                                    {% if m.setor == 'mesa' and m.mesa %}
+                                        <span class="badge-mesa-lista" title="Mesa que produziu a OP">Mesa {{ m.mesa }}</span>
+                                    {% endif %}
+                                </span>
+                            </td>
                             <td>
                                 {% if m.usuario_entrada %}
-                                    <span class="text-primary fw-semibold" style="font-size: 0.8rem;">
-                                        <i class="fa-solid fa-user me-1"></i>{{ m.usuario_entrada.username }}
-                                    </span>
-                                {% else %}
-                                    <span class="text-muted small">—</span>
-                                {% endif %}
+                                    <span class="text-primary fw-semibold">{{ m.usuario_entrada.username }}</span>
+                                {% else %}<span class="text-muted">—</span>{% endif %}
                             </td>
-                            <td class="text-nowrap text-muted" style="font-size: 0.8rem;">{{ m.data_entrada|date:"d/m/Y H:i:s" }}</td>
+                            <td class="text-nowrap">{{ m.data_entrada|date:"d/m/Y H:i:s" }}</td>
                             <td>
                                 {% if m.usuario_saida %}
-                                    <span class="text-info fw-semibold" style="font-size: 0.8rem;">
-                                        <i class="fa-solid fa-user me-1"></i>{{ m.usuario_saida.username }}
-                                    </span>
-                                {% else %}
-                                    <span class="text-muted small">—</span>
-                                {% endif %}
+                                    <span class="text-info fw-semibold">{{ m.usuario_saida.username }}</span>
+                                {% else %}<span class="text-muted">—</span>{% endif %}
                             </td>
-                            <td class="text-nowrap text-muted" style="font-size: 0.8rem;">{{ m.data_saida|date:"d/m/Y H:i:s" }}</td>
+                            <td class="text-nowrap">{{ m.data_saida|date:"d/m/Y H:i:s" }}</td>
                             <td>
                                 {% if m.tempo_no_setor_formatado != '—' %}
-                                    <span class="badge bg-success bg-opacity-10 text-success fw-semibold px-2 py-1">
-                                        <i class="fa-solid fa-clock me-1"></i> {{ m.tempo_no_setor_formatado }}
-                                    </span>
+                                    <span class="badge bg-success bg-opacity-10 text-success fw-semibold px-3 py-2">{{ m.tempo_no_setor_formatado }}</span>
                                 {% else %}
-                                    <span class="badge bg-warning bg-opacity-10 text-warning fw-semibold px-2 py-1">
-                                        <i class="fa-solid fa-hourglass-half me-1"></i> Em andamento
-                                    </span>
+                                    <span class="badge bg-warning bg-opacity-10 text-warning fw-semibold px-3 py-2">Em andamento</span>
                                 {% endif %}
                             </td>
-                            <td style="font-size: 0.8rem;">
+                            <td>
                                 {% if m.quantidade_produzida is not None %}
-                                    <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-2 py-1">
-                                        <i class="fa-solid fa-boxes-stacked me-1"></i> {{ m.quantidade_produzida }}
-                                    </span>
-                                {% else %}
-                                    <span class="text-muted">—</span>
-                                {% endif %}
+                                    <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-3 py-2">{{ m.quantidade_produzida }}</span>
+                                {% else %}<span class="text-muted">—</span>{% endif %}
                             </td>
-                            <td class="pe-3 text-muted" style="font-size: 0.8rem;">{{ m.observacao_saida|default:"—" }}</td>
+                            <td class="pe-3">{{ m.observacao_saida|default:"—" }}</td>
                         </tr>
                         {% empty %}
                         <tr><td colspan="9" class="text-center text-muted py-4">Nenhuma movimentação registrada.</td></tr>

@@ -40,6 +40,7 @@ from core.views.ordem_producao import (
     barcode_item,
     barcode_ordem_producao,
     detalhe_obra_op,
+    etiqueta_caixilho,
     excluir_op,
     importar_op_excel,
     imprimir_barcode_item,
@@ -89,11 +90,12 @@ from core.views.romaneio import (
 )
 from core.views.acompanhamento_mesa import acompanhamento_mesa
 from core.views.rastreio import (
-    escanear,
     producao,
-    rastreio_op,
     rastreio_producao,
+    escanear,
+    rastreio_op,
     registrar_movimentacao,
+    mesas_producao,
 )
 from core.views.relatorio import relatorio_fretes_mes  # <-- Importado do arquivo relatorio.py recém criado
 from core.views.veiculo import (
@@ -190,14 +192,17 @@ urlpatterns = [
         path('industria/ordem-producao/<int:op_id>/barcode/imprimir/', imprimir_barcode_ordem_producao, name='imprimir_barcode_ordem_producao'),
         path('industria/ordem-producao/item/<int:item_id>/barcode/', barcode_item, name='barcode_item'),
         path('industria/ordem-producao/item/<int:item_id>/barcode/imprimir/', imprimir_barcode_item, name='imprimir_barcode_item'),
+    path('industria/ordem-producao/<int:obra_op_id>/etiqueta-caixilho/', etiqueta_caixilho, name='etiqueta_caixilho'),
     # RASTREIO DE PRODUÇÃO (código de barras)
     path('industria/rastreio/', rastreio_producao, name='rastreio_producao'),
     path('industria/rastreio/escanear/', escanear, name='escanear'),
     path('industria/rastreio/<int:op_id>/', rastreio_op, name='rastreio_op'),
     path('industria/rastreio/<int:op_id>/registrar/', registrar_movimentacao, name='registrar_movimentacao'),
     # PRODUÇÃO (consulta rápida da OP na indústria)
-        path('industria/producao/', producao, name='producao'),
-        path('industria/acompanhamento-mesa/', acompanhamento_mesa, name='acompanhamento_mesa'),
+            path('industria/producao/', producao, name='producao'),
+            path('industria/acompanhamento-mesa/', acompanhamento_mesa, name='acompanhamento_mesa'),
+            # TV DISPLAY: Mesas de Produção
+            path('industria/mesas-producao/', mesas_producao, name='mesas_producao'),
 
     # VENDA
     path('vendas/', lista_vendas, name='lista_vendas'),

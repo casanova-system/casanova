@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Etiqueta Vidro — OP {{ op.codigo_formatado }}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html, body {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #000; background: #f3f4f6;
+            -webkit-print-color-adjust: exact; print-color-adjust: exact;
+        }
+        .barra-acoes {
+            position: fixed; top: 0; left: 0; right: 0;
+            display: flex; gap: 12px; justify-content: center;
+            padding: 16px 20px; background: rgba(255,255,255,0.96);
+            border-bottom: 1px solid #e5e7eb; z-index: 100;
+        }
+        .barra-acoes button, .barra-acoes a {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 12px 24px; font-size: 1rem; font-weight: 600;
+            border-radius: 8px; border: none; cursor: pointer; text-decoration: none;
+        }
+        .btn-print-main { background: #0b3882; color: #fff; }
+        .btn-secundario { background: #f1f5f9; color: #1f2937; border: 1px solid #cbd5e1; }
+
+        .etiquetas-container {
+            display: flex; flex-direction: column;
+            gap: 3mm; padding: 90px 4mm 4mm; align-items: center;
+        }
+        .etiqueta-wrapper { width: 104mm; }
+
+        /* 104mm x 50,8mm — paisagem */
+        .etq-sheet {
+            width: 104mm; height: 50.8mm;
+            background: #fff !important; color: #000 !important;
+            border: 0.6mm solid #0b3882;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: repeat(5, 1fr);
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        .etq-sheet > div {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            text-align: center; border-bottom: 0.3mm solid #000;
+            border-right: 0.3mm solid #000;
+            color: #000 !important; background: #fff !important;
+            padding: 0.8mm; overflow: hidden; word-break: break-word; line-height: 1.15;
+        }
+        .etq-sheet > div:nth-child(2n) { border-right: 0; }
+        .etq-sheet > div:nth-child(n+9) { border-bottom: 0; }
+
+        .etq-cabecalho { font-weight: 700; font-size: 11px; }
+        .etq-cabecalho span { font-weight: 700; font-size: 11px; }
+        .etq-dimensao { grid-column: 2; font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+        .etq-codigo { font-weight: 700; font-size: 11px; text-decoration: underline; }
+        .etq-tipologia { font-weight: 400; font-size: 11px; }
+        .etq-peso { font-weight: 700; font-size: 11px; }
+        .etq-valor { font-weight: 700; font-size: 13px; }
+        .etq-vidro { font-weight: 400; font-size: 11px; }
+
+        @media print {
+            .barra-acoes { display: none !important; }
+            .etiquetas-container { padding: 0; gap: 0; }
+            @page { size: 104mm 50.8mm; margin: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="barra-acoes">
+        <button type="button" class="btn-print-main" onclick="window.print()"><i class="fa-solid fa-print me-1"></i> Gerar / Imprimir etiquetas</button>
+        <a href="{% url 'etiqueta_vidro' %}" class="btn-secundario">Voltar</a>
+    </div>
+
+    <div class="etiquetas-container">
+        {% for i in quantidade_range %}
+        <div class="etiqueta-wrapper">
+            <div class="etq-sheet">
+                <!-- linha 1 -->
+                <div class="etq-cabecalho">DATA ATUAL<br><span>{{ data_atual }}</span></div>
+                <div class="etq-cabecalho">CLIENTE<br><span>{{ op.cliente|default:'—' }}</span></div>
+                <!-- linha 2 (vazia) -->
+                <div></div>
+                <div></div>
+                <!-- linha 3: dimensão na coluna B -->
+                <div></div>
+                <div class="etq-dimensao">{{ vidro.largura }}X{{ vidro.altura }}</div>
+                <!-- linha 4 -->
+                <div class="etq-codigo">{{ op.codigo_esquadria }}</div>
+                <div class="etq-tipologia">{{ op.tipologia }}{% if op.sistema %} {{ op.sistema }}{% endif %}</div>
+                <!-- linha 5 -->
+                <div class="etq-peso">PESO<br><span class="etq-valor">{{ peso_op }}</span></div>
+                <div class="etq-vidro">{{ vidro.descricao }}</div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</body>
+</html>

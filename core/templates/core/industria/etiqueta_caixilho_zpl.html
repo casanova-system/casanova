@@ -1,0 +1,79 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block content %}
+<div class="container-fluid px-4 py-3">
+    {% include 'core/partials/messages.html' %}
+    {% url 'lista_ordem_producao' as url_lista %}
+    {% include 'core/partials/page_header.html' with titulo="Etiqueta de Caixilho (ZPL)" subtitulo="Não foi possível enviar direto para a Zebra. Copie o ZPL abaixo ou imprima via navegador." voltar_url=url_lista voltar_texto="Voltar à Lista" %}
+    
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="card shadow-lg">
+                <div class="card-header bg-warning text-dark">
+                    <h5 class="mb-0"><i class="fa-solid fa-tag me-2"></i>ZPL Gerado para {{ qtd_etiquetas }} etiqueta(s) - Mesa {{ mesa }}</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Info da OP -->
+                    <div class="alert alert-info mb-4">
+                        <strong>OP:</strong> {{ obra_op.codigo_formatado }}<br>
+                        <strong>Esquadria:</strong> {{ obra_op.codigo_esquadria }}<br>
+                        <strong>Obra:</strong> {{ obra_op.obra.codigo }} - {{ obra_op.obra.nome }}<br>
+                        <strong>Mesa:</strong> {{ mesa }}<br>
+                        <strong>Impressora:</strong> {{ impressora_ip }}:9100
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Código ZPL (copie e envie via Zebra Setup Utilities ou driver RAW):</label>
+                        <textarea class="form-control font-monospace" rows="20" readonly id="zplCode" style="font-size: 0.75rem;">{{ zpl_code }}</textarea>
+                    </div>
+                    
+                    <div class="d-flex gap-2 flex-wrap mb-3">
+                        <button class="btn btn-success" onclick="copiarZPL()">
+                            <i class="fa-solid fa-copy me-1"></i> Copiar ZPL
+                        </button>
+                        <button class="btn btn-primary btn-lg" onclick="imprimirHTML()">
+                            <i class="fa-solid fa-print me-2"></i> Imprimir via Navegador (HTML) — Abre em nova aba
+                        </button>
+                        <a href="{% url 'etiqueta_caixilho' obra_op.pk %}" class="btn btn-outline-secondary">
+                            <i class="fa-solid fa-rotate-left me-1"></i> Voltar ao Formulário
+                        </a>
+                    </div>
+                    
+                    <hr>
+                    
+                    <h6>Pré-visualização (clique no botão acima para abrir versão imprimível):</h6>
+                    <div class="border rounded p-3 bg-light" style="min-height: 200px;">
+                        <p class="text-muted text-center py-4">
+                            <i class="fa-solid fa-eye me-2"></i>
+                            Clique em <strong>"Imprimir via Navegador (HTML)"</strong> para abrir a página de impressão em nova aba.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function copiarZPL() {
+    const textarea = document.getElementById('zplCode');
+    textarea.select();
+    document.execCommand('copy');
+    const btn = event.target.closest('button');
+    const original = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Copiado!';
+    btn.classList.remove('btn-success');
+    btn.classList.add('btn-info');
+    setTimeout(() => {
+        btn.innerHTML = original;
+        btn.classList.remove('btn-info');
+        btn.classList.add('btn-success');
+    }, 2000);
+}
+
+function imprimirHTML() {
+    // Abre direto em nova aba - SEM iframe, SEM sandbox
+    window.open("{% url 'etiqueta_caixilho' obra_op.pk %}?mesa={{ mesa }}&qtd_etiquetas={{ qtd_etiquetas }}&modo_impressao=html", '_blank');
+}
+</script>
+{% endblock %}

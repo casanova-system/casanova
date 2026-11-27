@@ -1,0 +1,90 @@
+{% extends 'core/base.html' %}
+{% load static %}
+{% block content %}
+<div class="container-fluid px-4 py-3">
+    {% include 'core/partials/messages.html' %}
+    {% url 'lista_ordem_producao' as url_lista %}
+    {% include 'core/partials/page_header.html' with titulo="Etiqueta de Caixilho" subtitulo="Layout ESTIQUETAS CN — Informe a mesa, quantidade e modo de impressão." voltar_url=url_lista voltar_texto="Voltar à Lista" %}
+    
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow-lg">
+                <div class="card-header fw-bold">
+                    <i class="fa-solid fa-tag me-2"></i> Gerar Etiqueta de Caixilho
+                </div>
+                <div class="card-body">
+                    <!-- Info da OP -->
+                    <div class="card mb-4 border-0 bg-light">
+                        <div class="card-body">
+                            <div class="row g-2">
+                                <div class="col-6"><strong>OP:</strong> {{ obra_op.codigo_formatado }}</div>
+                                <div class="col-6"><strong>Esquadria:</strong> {{ obra_op.codigo_esquadria }}</div>
+                                <div class="col-6"><strong>Obra:</strong> {{ obra_op.obra.codigo }} - {{ obra_op.obra.nome }}</div>
+                                <div class="col-6"><strong>Cliente:</strong> {{ obra_op.cliente|default:"—" }}</div>
+                                <div class="col-12"><strong>Largura x Altura:</strong> {{ obra_op.largura }} x {{ obra_op.altura }} mm</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <form method="POST">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="mesa" class="form-label fw-semibold">Mesa (1 a 7) <span class="text-danger">*</span></label>
+                            <select name="mesa" id="mesa" class="form-select form-select-lg" required>
+                                <option value="">Selecione a mesa...</option>
+                                <option value="1">Mesa 1</option>
+                                <option value="2">Mesa 2</option>
+                                <option value="3">Mesa 3</option>
+                                <option value="4">Mesa 4</option>
+                                <option value="5">Mesa 5</option>
+                                <option value="6">Mesa 6</option>
+                                <option value="7">Mesa 7</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="qtd_etiquetas" class="form-label fw-semibold">Quantidade de Etiquetas <span class="text-danger">*</span></label>
+                            <input type="number" name="qtd_etiquetas" id="qtd_etiquetas" class="form-control form-control-lg" 
+                                   value="1" min="1" max="500" required
+                                   style="font-size: 1.2rem; text-align: center;">
+                            <div class="form-text">Máximo 500 etiquetas por impressão.</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Modo de Impressão <span class="text-danger">*</span></label>
+                            <div class="row g-2">
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="modo_impressao" id="modo_zpl" value="zpl" checked>
+                                        <label class="form-check-label fw-medium" for="modo_zpl">
+                                            <i class="fa-solid fa-plug me-2 text-warning"></i> <strong>ZPL Direto (Socket 9100)</strong>
+                                            <div class="form-text small">Envia direto para Zebra ZD230 via IP:porta — rápido, não abre navegador</div>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="modo_impressao" id="modo_html" value="html">
+                                        <label class="form-check-label fw-medium" for="modo_html">
+                                            <i class="fa-solid fa-file-lines me-2 text-primary"></i> <strong>HTML / Navegador</strong>
+                                            <div class="form-text small">Abre página de impressão no navegador — fallback se ZPL falhar</div>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fa-solid fa-print me-2"></i> Gerar Etiquetas
+                            </button>
+                            <a href="{{ url_lista }}" class="btn btn-outline-secondary">Cancelar</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

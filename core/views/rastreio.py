@@ -1,3 +1,4 @@
+from .mesas_producao_view import mesas_producao
 """Rastreio de Produção — acompanha a OP pelos setores via QR Code.
 
 Fluxo padrão:
@@ -150,7 +151,7 @@ def _tem_filtro_ativo(get_params):
     """True se algum filtro está aplicado (para destacar a barra na tela)."""
     return any(
         (get_params.get(chave) or '').strip()
-        for chave in ('q', 'setor', 'status', 'vidro', 'obra')
+        for chave in ('q', 'setor', 'status', 'vidro', 'obra', 'cliente', 'mesa')
     )
 
 
@@ -166,6 +167,8 @@ def _filtrar_rastreios(queryset, get_params):
     status = (get_params.get('status') or '').strip()
     vidro = (get_params.get('vidro') or '').strip()
     obra = (get_params.get('obra') or '').strip()
+    cliente = (get_params.get('cliente') or '').strip()
+    mesa = (get_params.get('mesa') or '').strip()
 
     if q:
         queryset = queryset.filter(
@@ -176,7 +179,9 @@ def _filtrar_rastreios(queryset, get_params):
         )
     if setor:
         queryset = queryset.filter(setor_atual=setor)
-    if status:
+    if status == 'LIBERADA':
+        queryset = queryset.filter(aguardando_saida=True, status='EM_PRODUCAO')
+    elif status:
         queryset = queryset.filter(status=status)
     if vidro == 'sim':
         queryset = queryset.filter(tem_vidro=True)
@@ -186,6 +191,18 @@ def _filtrar_rastreios(queryset, get_params):
         queryset = queryset.filter(tem_vidro__isnull=True)
     if obra:
         queryset = queryset.filter(obra=obra)
+    # Cliente fica na ObraOP (o RastreioOP só guarda o op_id).
+    if cliente:
+        from core.models import ObraOP
+        ids_cliente = ObraOP.objects.filter(
+            cliente__icontains=cliente
+        ).values_list('pk', flat=True)
+        queryset = queryset.filter(op_id__in=ids_cliente)
+    # Mesa fica nas movimentações do setor Mesa.
+    if mesa:
+        queryset = queryset.filter(
+            movimentacoes__setor='mesa', movimentacoes__mesa=int(mesa)
+        ).distinct()
 
     return queryset
 
@@ -381,9 +398,25 @@ def _registrar_por_setor(request, op_id, setor_usuario, vidro='', observacao_sai
                     True,  # precisa_vidro
                 )
             
-            # 3º passo: ambos fornecidos — salvar mesa, salvar vidro, liberar setor
+            # 3º passo: ambos fornecidos — pedir quantidade antes de liberar.
+            # Na tela de Produção o operador de Mesa deve informar quantas
+            # peças produziu antes de finalizar o bip (etiqueta).
+            # A liberação só acontece no POST, quando a quantidade vem preenchida.
+            if quantidade_produzida is None and pedir_quantidade:
+                return (
+                    None,
+                    {'rastreio': rastreio, 'setor': setor_usuario,
+                     'iniciou': False, 'bip': 'entrada',
+                     'mesa_definida': mesa_num, 'precisa_quantidade_etiqueta': True},
+                    False,
+                    False,
+                )
+
+            # Sem limite de quantidade na Mesa: o operador informa livremente
+            # quantas peças produziu (a etiqueta não é limitada ao total da OP).
+
             rastreio.tem_vidro = (vidro == 'sim')
-            
+
             with transaction.atomic():
                 # Atualiza a movimentação da Mesa com o número da mesa
                 MovimentacaoOP.objects.filter(
@@ -395,6 +428,7 @@ def _registrar_por_setor(request, op_id, setor_usuario, vidro='', observacao_sai
                     data_saida=timezone.now(),
                     usuario_saida=request.user,
                     observacao_saida=observacao_saida,
+                    quantidade_produzida=quantidade_produzida,
                 )
                 
                 # Salva a decisão de vidro no rastreio
@@ -602,8 +636,8 @@ def rastreio_producao(request):
     # Converte para lista e adiciona campos extras
     rastreios_list = list(rastreios)
     for r in rastreios_list:
-        r.cliente = ops_cliente.get(r.op_id, "—")
-        r.peso = ops_peso.get(r.op_id)
+        r.cliente_display = ops_cliente.get(r.op_id, "—")
+        r.peso_display = ops_peso.get(r.op_id)
     # tempo_no_setor_atual_formatado já é property do model
 
     # tempo_no_setor_atual_formatado já property do model
@@ -735,6 +769,15 @@ def rastreio_producao(request):
         .order_by('obra')
     )
 
+    # Opções de cliente (para o filtro) — vem da ObraOP, ligada pelo op_id.
+    clientes = sorted(set(
+        ObraOP.objects.exclude(cliente='')
+        .values_list('cliente', flat=True)
+    ))
+    # Mesas que já apareceram nas movimentações (para o filtro).
+    # Sempre 1 a 8 (a mesa 8 é a ACM), mesmo quando ainda não há movimentações.
+    mesas = [str(i) for i in range(1, 9)]
+
     # ------------------------------------------------------------------
     # Gráfico 4 — Peso por Setor (peso atual por setor)
     # ------------------------------------------------------------------
@@ -746,6 +789,27 @@ def rastreio_producao(request):
     ops_peso = dict(
         ObraOP.objects.filter(pk__in=op_ids)
         .values_list('pk', 'peso')
+    )
+
+    # ------------------------------------------------------------------
+    # KPIs de PESO (3 exibidores)
+    #   - Lancado: TUDO que está na rotina de Ordem de Produção (ObraOP),
+    #     inclusive concluídas, liberadas e as que ainda não produziram.
+    #   - Em producao: OPs do rastreio NAO concluidas (inclui liberadas).
+    #   - Concluido: OPs do rastreio com status CONCLUIDA.
+    # O lançado vem direto da ObraOP (349 OPs), não do rastreio (266 OPs).
+    # ------------------------------------------------------------------
+    from django.db.models import Sum as _Sum
+    peso_lancado = float(
+        ObraOP.objects.aggregate(total=_Sum('peso'))['total'] or 0
+    )
+    peso_concluido = sum(
+        float(ops_peso.get(r.op_id) or 0)
+        for r in rastreios if r.status == 'CONCLUIDA'
+    )
+    peso_em_producao = sum(
+        float(ops_peso.get(r.op_id) or 0)
+        for r in rastreios if r.status != 'CONCLUIDA'
     )
 
     # Inicializa TODOS os setores ativos com peso 0
@@ -779,6 +843,8 @@ def rastreio_producao(request):
             'rastreios': page_obj.object_list,
             'setores': setores,
             'obras': obras,
+            'clientes': clientes,
+            'mesas': mesas,
             'filtros': request.GET,
             'querystring': params.urlencode(),
             'tem_filtro_ativo': _tem_filtro_ativo(request.GET),
@@ -788,6 +854,9 @@ def rastreio_producao(request):
                 'sem_problema': ops_sem_problema,
                 'atencao': ops_atencao,
                 'critico': ops_critico,
+                'peso_lancado': round(peso_lancado, 1),
+                'peso_em_producao': round(peso_em_producao, 1),
+                'peso_concluido': round(peso_concluido, 1),
             },
             'tempo_setores_medio': tempo_setores_medio,
             'tempo_setores_total': tempo_setores_total,
@@ -1424,6 +1493,8 @@ def producao(request):
     erro = None
     resultado = None
     precisa_vidro = False
+    precisa_mesa = False
+    precisa_quantidade_etiqueta = False
     op_id_pendente = None
 
     if not _garantir_setores():
@@ -1462,12 +1533,15 @@ def producao(request):
                 if not obra_op:
                     erro = 'OP não encontrada.'
                 else:
+                    pedir_qtd = (setor_usuario.codigo == 'mesa')
                     erro, resultado, precisa_mesa, precisa_vidro = _registrar_por_setor(
                         request, op_id, setor_usuario, vidro,
-                        pedir_quantidade=False,
+                        pedir_quantidade=pedir_qtd,
                         mesa=mesa if mesa else None,
                     )
-                    if precisa_vidro or precisa_mesa:
+                    if resultado and resultado.get('precisa_quantidade_etiqueta'):
+                        precisa_quantidade_etiqueta = True
+                    if precisa_vidro or precisa_mesa or precisa_quantidade_etiqueta:
                         op_id_pendente = op_id
 
     context = {
@@ -1476,6 +1550,9 @@ def producao(request):
         'resultado': resultado,
         'precisa_vidro': precisa_vidro,
         'precisa_mesa': precisa_mesa,
+        'precisa_quantidade_etiqueta': precisa_quantidade_etiqueta,
+        'mesa_definida': (resultado or {}).get('mesa_definida') or (mesa or ''),
+        'tem_vidro_ctx': vidro in ('sim',),
         'op_id_pendente': op_id_pendente,
         'setor_param': setor_param,
         'setor_usuario': _setor_do_usuario(request.user, setor_param),
@@ -1708,6 +1785,52 @@ def _producao_finalizar(request):
             f'A OP já foi liberada do setor de {rastreio.setor_atual_nome}. '
             f'Bipe a próxima peça.'
         )
+        return render(request, 'core/industria/producao.html', context)
+
+    # --- Setor MESA: fluxo unificado (salva mesa + vidro + quantidade) ---
+    setor_usuario_final = context['setor_usuario']
+    if rastreio.setor_atual == 'mesa' and setor_usuario_final and setor_usuario_final.codigo == 'mesa':
+        mesa_post = request.POST.get('mesa', '').strip()
+        vidro_post = request.POST.get('vidro', '').strip()
+        qtd_mesa = None
+        if quantidade:
+            try:
+                qtd_mesa = int(quantidade)
+                if qtd_mesa < 0:
+                    raise ValueError
+            except ValueError:
+                context['erro'] = 'Quantidade inválida. Informe apenas números.'
+                context['resultado'] = {
+                    'rastreio': rastreio, 'bip': 'entrada',
+                    'setor': setor_usuario_final,
+                }
+                return render(request, 'core/industria/producao.html', context)
+
+        erro_mesa, resultado_mesa, pm, pv = _registrar_por_setor(
+            request, op_id_int, setor_usuario_final, vidro_post,
+            observacao_saida=observacao,
+            quantidade_produzida=qtd_mesa,
+            pedir_quantidade=True,
+            mesa=mesa_post if mesa_post else None,
+        )
+        if erro_mesa:
+            context['erro'] = erro_mesa
+            context['resultado'] = resultado_mesa
+            return render(request, 'core/industria/producao.html', context)
+
+        # Gera a página HTML das etiquetas (tamanho 104mm x 50,8mm) para
+        # impressão via navegador — o operador escolhe a etiquetadora no
+        # diálogo de impressão. Cada etiqueta sai numa página/quebra própria.
+        from core.models import ObraOP
+        obra_op_etq = ObraOP.objects.select_related('obra').filter(pk=op_id_int).first()
+        if obra_op_etq:
+            return render(request, 'core/industria/etiqueta_caixilho.html', {
+                'obra_op': obra_op_etq,
+                'mesa': int(mesa_post) if mesa_post.isdigit() else 1,
+                'qtd_etiquetas': qtd_mesa if qtd_mesa and qtd_mesa > 0 else 1,
+            })
+
+        context['resultado'] = resultado_mesa
         return render(request, 'core/industria/producao.html', context)
 
     # Quantidade produzida — OPCIONAL nesta tela (não é mais coletada).

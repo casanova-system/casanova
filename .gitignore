@@ -42,11 +42,30 @@ hosts_novo.txt
 _deploy/
 
 # Cookies e tokens capturados em testes locais (sessao assinada)
+cookies.txt
 cookies_*.txt
 *.cookies
 
 # Scripts auxiliares de operacao
 gh_*.sh
+
+# Arquivos temporarios de verificacao/render/deploy local (prefixo _)
+_*.py
+_*.js
+_*.html
+_*.txt
+
+# Outros temporarios de trabalho e dependencias locais
+node_modules/
+*.server
+*.new
+*.bak
+fix_*.py
+patch_*.py
+test_*.py
+append_*.py
+reset_*.py
+deploy_*.ps1
 
 # Backups de dados (retrato do banco antes de importar; nao e codigo)
 _backup_dados/

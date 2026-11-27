@@ -55,6 +55,31 @@
                 <div class="col-md-3"><label class="form-label">VIDRO - LOCALIZAÇÃO</label><input name="vidro_localizacao" class="form-control" value="{{ op.vidro_localizacao|default:'' }}"></div>
 
             </div>
+
+            <!-- VIDROS DA OP (uma OP pode ter vários) -->
+            <div class="mt-4" id="vidros">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="text-muted small fw-semibold text-uppercase">Vidros da OP</span>
+                    <button type="button" class="btn btn-sm btn-outline-primary" onclick="addVidro()">
+                        <i class="fa-solid fa-plus me-1"></i> Adicionar vidro
+                    </button>
+                </div>
+                {% for v in op.vidros.all %}
+                <div class="row g-2 vidro-row mb-2">
+                    <div class="col-md-4"><label class="form-label">VIDRO</label><input name="vidro_descricao_item" class="form-control" value="{{ v.descricao|default:'' }}" placeholder="Ex: Incolor 10mm"></div>
+                    <div class="col-md-2"><label class="form-label">LARGURA (mm)</label><input name="vidro_largura" type="number" class="form-control" value="{{ v.largura }}" min="0"></div>
+                    <div class="col-md-2"><label class="form-label">ALTURA (mm)</label><input name="vidro_altura" type="number" class="form-control" value="{{ v.altura }}" min="0"></div>
+                    <div class="col-md-2"><label class="form-label">QTD (etiquetas)</label><input name="vidro_quantidade" type="number" class="form-control" value="{{ v.quantidade }}" min="0"></div>
+                </div>
+                {% empty %}
+                <div class="row g-2 vidro-row mb-2">
+                    <div class="col-md-4"><label class="form-label">VIDRO</label><input name="vidro_descricao_item" class="form-control" placeholder="Ex: Incolor 10mm"></div>
+                    <div class="col-md-2"><label class="form-label">LARGURA (mm)</label><input name="vidro_largura" type="number" class="form-control" value="0" min="0"></div>
+                    <div class="col-md-2"><label class="form-label">ALTURA (mm)</label><input name="vidro_altura" type="number" class="form-control" value="0" min="0"></div>
+                    <div class="col-md-2"><label class="form-label">QTD (etiquetas)</label><input name="vidro_quantidade" type="number" class="form-control" value="0" min="0"></div>
+                </div>
+                {% endfor %}
+            </div>
         </div>
         <div class="text-end mb-3">
             <a href="{% url 'lista_ordem_producao' %}" class="btn btn-outline-secondary">Cancelar</a>
@@ -68,4 +93,12 @@
     {% endif %}
     {% endwith %}
 </div>
-{% endblock %}
+{% endblock %}<script>
+function addVidro(){
+    const box=document.getElementById('vidros');
+    const linha=box.querySelector('.vidro-row').cloneNode(true);
+    linha.querySelectorAll('input').forEach(i=>{ i.value = i.type==='number' ? '0' : ''; });
+    box.appendChild(linha);
+}
+</script>
+

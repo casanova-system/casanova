@@ -696,21 +696,22 @@ def _gravar_op(obra, dados):
     documento = _corta(cabecalho.get('documento_completo') or cabecalho['documento'], 20)
 
     op_obj, criada = ObraOP.objects.update_or_create(
-        obra=obra,
-        codigo_documento=documento,
-        defaults={
-            'codigo_esquadria': _corta(
-                cabecalho.get('codigo_esquadria') or documento, 50
-            ),
-            'descricao': cabecalho.get('descricao') or '',
-            'quantidade': cabecalho.get('quantidade') or 1,
-            'largura': cabecalho.get('largura') or 0,
-            'altura': cabecalho.get('altura') or 0,
-            'tratamento': _corta(cabecalho.get('tratamento'), 100),
-            'vidro_descricao': _corta(cabecalho.get('vidro_descricao'), 255),
-            'vidro_localizacao': _corta(cabecalho.get('vidro_localizacao'), 255),
-        },
-    )
+            obra=obra,
+            codigo_documento=documento,
+            defaults={
+                'codigo_esquadria': _corta(
+                    cabecalho.get('codigo_esquadria') or documento, 50
+                ),
+                'descricao': cabecalho.get('descricao') or '',
+                'quantidade': cabecalho.get('quantidade') or 1,
+                'largura': cabecalho.get('largura') or 0,
+                'altura': cabecalho.get('altura') or 0,
+                'tratamento': _corta(cabecalho.get('tratamento'), 100),
+                'vidro_descricao': _corta(cabecalho.get('vidro_descricao'), 255),
+                'vidro_localizacao': _corta(cabecalho.get('vidro_localizacao'), 255),
+                'peso': dados.get('peso_total') or 0,
+            },
+        )
 
     op_obj.itens.all().delete()
     ObraOPItem.objects.bulk_create([

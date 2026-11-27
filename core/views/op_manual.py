@@ -157,21 +157,25 @@ def _salvar_componentes(op, post):
 def _salvar_vidros(op, post):
     """Salva vidros da OP. Retorna (sucesso, erros)."""
     erros = []
+    def campo(nome, i, padrao=''):
+        lista = post.getlist(nome)
+        return lista[i] if i < len(lista) else padrao
+
     vdescs = post.getlist('vidro_descricao_item')
     for i, desc in enumerate(vdescs):
-        if not (desc or post.getlist('vidro_largura')[i] or '').strip():
+        if not (desc or campo('vidro_largura', i)).strip():
             continue
         try:
             ObraOPVidro.objects.create(
                 op=op,
                 posicao=i,
-                codigo=(post.getlist('vidro_codigo')[i] or '').strip()[:50],
+                codigo=campo('vidro_codigo', i).strip()[:50],
                 descricao=desc or '',
-                cor=(post.getlist('vidro_cor')[i] or '').strip()[:100],
-                quantidade=_to_int(post.getlist('vidro_quantidade')[i], 1),
-                largura=_to_int(post.getlist('vidro_largura')[i]),
-                altura=_to_int(post.getlist('vidro_altura')[i]),
-                observacao=(post.getlist('vidro_obs')[i] or '').strip()[:255],
+                cor=campo('vidro_cor', i).strip()[:100],
+                quantidade=_to_int(campo('vidro_quantidade', i), 1),
+                largura=_to_int(campo('vidro_largura', i)),
+                altura=_to_int(campo('vidro_altura', i)),
+                observacao=campo('vidro_obs', i).strip()[:255],
             )
         except Exception as e:
             erros.append(f'Vidro linha {i+1}: {e}')
@@ -183,26 +187,39 @@ def _salvar_vidros(op, post):
 def nova_op_manual(request):
     obras = Obra.objects.all().order_by('codigo')
 
+    # Calcula próximo ITENS sequencial (maior valor numérico existente em itens_texto + 1)
+    ultimo_itens = ObraOP.objects.exclude(itens_texto='').order_by('-id').values_list('itens_texto', flat=True).first()
+    proximo_itens = 1
+    if ultimo_itens:
+        try:
+            proximo_itens = int(ultimo_itens) + 1
+        except (ValueError, TypeError):
+            # Se não for numérico, tenta extrair números
+            import re
+            nums = re.findall(r'\d+', str(ultimo_itens))
+            if nums:
+                proximo_itens = int(nums[-1]) + 1
+
     if request.method == 'POST':
         # 1. Valida campos obrigatórios
         erros, dados = _validar_campos_obrigatorios(request.POST)
         if erros:
             for e in erros:
                 messages.error(request, e)
-            context = {'obras': obras, 'tipos_perfil': ObraOPItem.TIPO_PERFIL_CHOICES, 'form_data': request.POST}
+            context = {'obras': obras, 'tipos_perfil': ObraOPItem.TIPO_PERFIL_CHOICES, 'form_data': request.POST, 'proximo_itens': proximo_itens}
             return render(request, 'core/industria/nova_op_manual.html', context)
 
         # 2. Busca ou cria obra
         obra = _obter_ou_criar_obra(dados['obra_texto'])
         if not obra:
             messages.error(request, 'Não foi possível identificar/criar a obra.')
-            context = {'obras': obras, 'tipos_perfil': ObraOPItem.TIPO_PERFIL_CHOICES, 'form_data': request.POST}
+            context = {'obras': obras, 'tipos_perfil': ObraOPItem.TIPO_PERFIL_CHOICES, 'form_data': request.POST, 'proximo_itens': proximo_itens}
             return render(request, 'core/industria/nova_op_manual.html', context)
 
         # 3. Verifica duplicidade (unique_together = obra + codigo_esquadria)
         if ObraOP.objects.filter(obra=obra, codigo_esquadria=dados['codigo_esquadria']).exists():
-            messages.error(request, f"Já existe uma OP com a esquadria {dados["codigo_esquadria"]} para esta obra.")
-            context = {'obras': obras, 'tipos_perfil': ObraOPItem.TIPO_PERFIL_CHOICES, 'form_data': request.POST}
+            messages.error(request, f"Já existe uma OP com a esquadria {dados['codigo_esquadria']} para esta obra.")
+            context = {'obras': obras, 'tipos_perfil': ObraOPItem.TIPO_PERFIL_CHOICES, 'form_data': request.POST, 'proximo_itens': proximo_itens}
             return render(request, 'core/industria/nova_op_manual.html', context)
 
         # 4. Cria OP
@@ -212,7 +229,7 @@ def nova_op_manual(request):
             op = ObraOP.objects.create(obra=obra, **dados_op)
         except Exception as e:
             messages.error(request, f'Erro ao salvar OP: {e}')
-            context = {'obras': obras, 'tipos_perfil': ObraOPItem.TIPO_PERFIL_CHOICES, 'form_data': request.POST}
+            context = {'obras': obras, 'tipos_perfil': ObraOPItem.TIPO_PERFIL_CHOICES, 'form_data': request.POST, 'proximo_itens': proximo_itens}
             return render(request, 'core/industria/nova_op_manual.html', context)
 
         # 5. Salva perfis, componentes, vidros (erros não impedem a OP principal)
@@ -226,7 +243,7 @@ def nova_op_manual(request):
         messages.success(request, f'OP {op.codigo_formatado} lançada manualmente.')
         return redirect('detalhe_obra_op', obra_op_id=op.pk)
 
-    context = {'obras': obras, 'tipos_perfil': ObraOPItem.TIPO_PERFIL_CHOICES}
+    context = {'obras': obras, 'tipos_perfil': ObraOPItem.TIPO_PERFIL_CHOICES, 'proximo_itens': proximo_itens}
     return render(request, 'core/industria/nova_op_manual.html', context)
 
 
@@ -274,6 +291,12 @@ def editar_op_manual(request, obra_op_id):
                 if campo not in ('obra_texto', 'codigo_esquadria'):  # Não altera PK
                     setattr(op, campo, valor)
             op.save()
+            # Atualiza a grade de vidros (descarta as linhas antigas e recria)
+            op.vidros.all().delete()
+            erros_vidro = _salvar_vidros(op, request.POST)
+            if erros_vidro:
+                for e in erros_vidro:
+                    messages.warning(request, e)
             messages.success(request, 'OP atualizada.')
         except Exception as e:
             messages.error(request, f'Erro ao atualizar: {e}')

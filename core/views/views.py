@@ -111,10 +111,8 @@ def menu_principal(request):
         'lista_ordem_producao': ('fa-industry', '#7c3aed', 'Ordens de produção do ERP'),
         'rastreio_producao':    ('fa-route', '#0891b2', 'Acompanhe a OP pelos setores'),
         'producao':             ('fa-barcode', '#0b3882', 'Bipar OP no setor'),
-        'lista_estrutura':      ('fa-sitemap', '#7c3aed', 'Composição das esquadrias'),
-        'lista_estruturas':     ('fa-sitemap', '#7c3aed', 'Composição das esquadrias'),
         'lista_estoque':        ('fa-boxes-stacked', '#0891b2', 'Saldo por produto e local'),
-        'lista_movimentos_hist': ('fa-right-left', '#0891b2', 'Entradas e saídas do estoque'),
+        'lista_movimentos_hist': ('fa-right-left', '#0891b2', 'Entradas e saídas do PPCP'),
         'lista_compras':        ('fa-cart-flatbed', '#059669', 'Requisições e pedidos'),
         'lista_requisicoes':    ('fa-clipboard-list', '#059669', 'Solicitações de material'),
         'lista_pedidos':        ('fa-file-invoice', '#059669', 'Pedidos aos fornecedores'),
@@ -140,8 +138,8 @@ def menu_principal(request):
     GRUPOS = [
         ('PRODUCAO', 'Produção', 'fa-industry', '#7c3aed',
          ['lista_ordem_producao', 'rastreio_producao', 'producao',
-          'lista_estruturas']),
-        ('ESTOQUE', 'Estoque', 'fa-boxes-stacked', '#0891b2',
+          'mesas_producao']),
+        ('ESTOQUE', 'PPCP', 'fa-boxes-stacked', '#0891b2',
          ['lista_estoque', 'lista_movimentos_hist']),
         ('COMPRAS', 'Compras', 'fa-cart-flatbed', '#059669',
          ['lista_compras', 'lista_pedidos', 'lista_fornecedores']),
@@ -159,7 +157,7 @@ def menu_principal(request):
           'lista_permissao']),
     ]
 
-    # Nome amigavel por url_name: o nome no banco e generico ("Estoque"),
+    # Nome amigavel por url_name: o nome no banco e generico ("PPCP"),
     # mas no dashboard "Saldo e Movimentacao" diz mais ao usuario.
     TITULO = {
         'lista_estoque': 'Saldo e Movimentação',
@@ -168,7 +166,6 @@ def menu_principal(request):
         'lista_pedidos': 'Pedidos ao Fornecedor',
         'lista_custos': 'Custo por OP',
         'custos_setores': 'Custo por Setor',
-        'lista_estruturas': 'Estrutura de Produtos',
         'lista_funcionarios': 'Funcionários',
         'funcionarios_por_setor': 'Funcionários por Setor',
         'lista_permissao': 'Permissões de Acesso',
@@ -227,7 +224,7 @@ def atualizar_foto_perfil(request):
             messages.success(request, "Foto de perfil atualizada com sucesso!")
         except Exception as e:
             messages.error(request, f"Erro ao atualizar foto: {e}")
-            
+
     return redirect(request.META.get('HTTP_REFERER', 'menu_principal'))
 
 

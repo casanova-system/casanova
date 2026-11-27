@@ -10,10 +10,10 @@
         <div class="card mb-3">
                     <div class="card-header fw-bold">Identificação</div>
                     <div class="card-body row g-3">
-                        <div class="col-md-2"><label class="form-label">ITENS</label><input name="itens" class="form-control"></div>
-                        <div class="col-md-2"><label class="form-label">CODIGO <span class="text-danger">*</span></label><input name="codigo_esquadria" class="form-control" placeholder="Ex: GOLS-JCR200"></div>
-                        <div class="col-md-2"><label class="form-label">CLIENTE</label><input name="cliente" class="form-control"></div>
-                        <div class="col-md-2"><label class="form-label">PERSON/AUTOVOLUME</label><input name="person_autovolume" class="form-control"></div>
+                                            <div class="col-md-2"><label class="form-label">ITENS</label><input name="itens" class="form-control" value="{{ proximo_itens }}"></div>
+                                            <div class="col-md-2"><label class="form-label">CODIGO <span class="text-danger">*</span></label><input name="codigo_esquadria" class="form-control" placeholder="Ex: GOLS-JCR200"></div>
+                                            <div class="col-md-2"><label class="form-label">CLIENTE</label><input name="cliente" class="form-control"></div>
+                                            <div class="col-md-2"><label class="form-label">PERSON/AUTOVOLUME</label><input name="person_autovolume" class="form-control"></div>
                         <div class="col-md-4">
                                                     <label class="form-label">OBRA (selecionar ou digitar) <span class="text-danger">*</span></label>
                                                     <input list="obrasList" name="obra_texto" class="form-control" placeholder="Selecione ou digite o código da obra">
@@ -22,11 +22,11 @@
                                                     </datalist>
                                                 </div>
 
-                        <div class="col-md-2"><label class="form-label">QTD <span class="text-danger">*</span></label><input name="quantidade" type="number" class="form-control" value="1" min="1"></div>
-                        <div class="col-md-2"><label class="form-label">L <span class="text-danger">*</span></label><input name="largura" type="number" class="form-control" value="0" min="1"></div>
-                        <div class="col-md-2"><label class="form-label">H <span class="text-danger">*</span></label><input name="altura" type="number" class="form-control" value="0" min="1"></div>
+                        <div class="col-md-2"><label class="form-label">QTD <span class="text-danger">*</span></label><input name="quantidade" type="number" class="form-control" value="1" min="1" id="id_quantidade"></div>
+                        <div class="col-md-2"><label class="form-label">L <span class="text-danger">*</span></label><input name="largura" type="number" class="form-control" value="0" min="1" id="id_largura"></div>
+                        <div class="col-md-2"><label class="form-label">H <span class="text-danger">*</span></label><input name="altura" type="number" class="form-control" value="0" min="1" id="id_altura"></div>
                         <div class="col-md-2"><label class="form-label">PESO</label><input name="peso" type="number" step="0.001" class="form-control" value="0"></div>
-                        <div class="col-md-2"><label class="form-label">AREA</label><input name="area" type="number" step="0.01" class="form-control" value="0"></div>
+                        <div class="col-md-2"><label class="form-label">AREA</label><input name="area" type="number" step="0.001" class="form-control" value="0" id="id_area" readonly></div>
                         <div class="col-md-3"><label class="form-label">LOCALIZAÇÃO</label><input name="localizacao" class="form-control"></div>
                         <div class="col-md-3"><label class="form-label">TIPOLOGIA</label><input name="tipologia" class="form-control"></div>
                         <div class="col-md-2"><label class="form-label">SISTEMA</label><input name="sistema" class="form-control"></div>
@@ -48,6 +48,22 @@
 
 
 
+
+        <!-- VIDROS (uma OP pode ter vários; cada um com dimensão e quantidade) -->
+        <div class="mt-4" id="vidros">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="text-muted small fw-semibold text-uppercase">Vidros da OP</span>
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="addVidro()">
+                    <i class="fa-solid fa-plus me-1"></i> Adicionar vidro
+                </button>
+            </div>
+            <div class="row g-2 vidro-row mb-2">
+                <div class="col-md-4"><label class="form-label">VIDRO</label><input name="vidro_descricao_item" class="form-control" placeholder="Ex: Incolor 10mm"></div>
+                <div class="col-md-2"><label class="form-label">LARGURA (mm)</label><input name="vidro_largura" type="number" class="form-control" value="0" min="0"></div>
+                <div class="col-md-2"><label class="form-label">ALTURA (mm)</label><input name="vidro_altura" type="number" class="form-control" value="0" min="0"></div>
+                <div class="col-md-2"><label class="form-label">QTD (etiquetas)</label><input name="vidro_quantidade" type="number" class="form-control" value="0" min="0"></div>
+            </div>
+        </div>
 
         <div class="text-end">
             <a href="{{ url_lista }}" class="btn btn-outline-secondary">Cancelar</a>
@@ -83,8 +99,40 @@ document.addEventListener('keydown', function(e){
     if (idx >= 0 && idx < fields.length - 1) {
       fields[idx+1].focus();
     }
-  }
-});
-</script>
+      }
+    });
+    </script>
 
-{% endblock %}
+    <script>
+    // Auto-cálculo da AREA: (L × H × QTD) / 1.000.000
+    (function () {
+        const largura = document.getElementById('id_largura');
+        const altura = document.getElementById('id_altura');
+        const quantidade = document.getElementById('id_quantidade');
+        const area = document.getElementById('id_area');
+
+        function calcularArea() {
+            const l = parseFloat(largura.value) || 0;
+            const h = parseFloat(altura.value) || 0;
+            const q = parseFloat(quantidade.value) || 0;
+            if (l > 0 && h > 0 && q > 0) {
+                const resultado = (l * h * q) / 1000000;
+                area.value = resultado.toFixed(3);
+            } else {
+                area.value = '0';
+            }
+        }
+
+        [largura, altura, quantidade].forEach(function (el) {
+            if (el) {
+                el.addEventListener('input', calcularArea);
+                el.addEventListener('change', calcularArea);
+            }
+        });
+
+        // Calcula ao carregar (caso venha preenchido)
+        calcularArea();
+    })();
+    </script>
+
+    {% endblock %}

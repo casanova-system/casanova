@@ -89,7 +89,7 @@ ROTINAS_PADRAO = [
     ('010', 'Produção', 'producao', 'ROTINA', 'INDUSTRIA'),
     ('011', 'Acompanhamento de Mesa', 'acompanhamento_mesa', 'ROTINA', 'INDUSTRIA'),
     ('012', 'Romaneio de Carga', 'lista_romaneios', 'ROTINA', 'INDUSTRIA'),
-        ('013', 'Estoque', 'lista_estoque', 'ROTINA', 'INDUSTRIA'),
+        ('013', 'PPCP', 'lista_estoque', 'ROTINA', 'INDUSTRIA'),
         ('014', 'Compras', 'lista_compras', 'ROTINA', 'INDUSTRIA'),
         ('015', 'Custo de Produção', 'lista_custos', 'ROTINA', 'INDUSTRIA'),
         # Administração: usuários e permissões de acesso.
@@ -107,13 +107,13 @@ ROTINAS_PADRAO = [
         ('018', 'Contas a Pagar', 'lista_contas_pagar', 'ROTINA', 'FINANCEIRO'),
             ('019', 'Contas a Receber', 'lista_contas_receber', 'ROTINA', 'FINANCEIRO'),
             ('020', 'Notas Fiscais', 'lista_notas', 'ROTINA', 'FINANCEIRO'),
-            ('021', 'Estrutura de Produtos', 'lista_estruturas', 'ROTINA', 'INDUSTRIA'),
-        ('022', 'Movimentos de Estoque', 'lista_movimentos_hist', 'ROTINA', 'INDUSTRIA'),
+        ('022', 'Movimentos PPCP', 'lista_movimentos_hist', 'ROTINA', 'INDUSTRIA'),
         ('023', 'Pedidos ao Fornecedor', 'lista_pedidos', 'ROTINA', 'INDUSTRIA'),
         ('024', 'Fornecedores', 'lista_fornecedores', 'ROTINA', 'INDUSTRIA'),
         ('025', 'Custo por Setor', 'custos_setores', 'ROTINA', 'INDUSTRIA'),
         ('026', 'Painel Financeiro', 'painel_financeiro', 'ROTINA', 'FINANCEIRO'),
         ('027', 'Funcionários por Setor', 'funcionarios_por_setor', 'ROTINA', 'ADMINISTRADOR'),
+        ('028', 'Mesas de Produção', 'mesas_producao', 'ROTINA', 'INDUSTRIA'),
 ]
 
 # Rotinas descontinuadas — removidas do menu e da tela de permissões.
@@ -125,6 +125,7 @@ ROTINAS_REMOVIDAS = [
     # Modulos anteriores ao Casanova System — sairam do menu.
     ('003', 'lista_veiculos'),        # Cadastro de Veículo
     ('004', 'lista_custo'),           # Cadastro de Custo
+    ('021', 'lista_estruturas'),      # Estrutura de Produtos (removida a pedido)
 ]
 
 
@@ -473,7 +474,7 @@ class Custo(models.Model):
 # ==========================================
 SETORES_PRODUCAO_PADRAO = [
     # (codigo, nome, ordem, requer_vidro)
-    ('estoque', 'Estoque', 1, False),
+    ('estoque', 'PPCP', 1, False),
     ('separacao', 'Separação', 2, False),
     ('corte', 'Corte', 3, False),
     ('usinagem', 'Usinagem', 4, False),
@@ -827,6 +828,78 @@ class RastreioOP(models.Model):
         if self.quantidade_total:
             return min(total, self.quantidade_total)
         return total
+
+    @property
+    def obra_op(self):
+        """Retorna a ObraOP relacionada pelo op_id."""
+        # Check cache first
+        if hasattr(self, '_cached_obra_op'):
+            return self._cached_obra_op
+        from core.models import ObraOP
+        self._cached_obra_op = ObraOP.objects.filter(pk=self.op_id).first()
+        return self._cached_obra_op
+
+    @property
+    def codigo_esquadria(self):
+        """Código da esquadria da ObraOP."""
+        op = self.obra_op
+        return op.codigo_esquadria if op else None
+
+    @property
+    def tipologia(self):
+        """Tipologia da ObraOP."""
+        op = self.obra_op
+        return op.tipologia if op else None
+
+    @property
+    def sistema(self):
+        """Sistema da ObraOP."""
+        op = self.obra_op
+        return op.sistema if op else None
+
+    @property
+    def largura(self):
+        """Largura da ObraOP."""
+        op = self.obra_op
+        return op.largura if op else None
+
+    @property
+    def altura(self):
+        """Altura da ObraOP."""
+        op = self.obra_op
+        return op.altura if op else None
+
+    @property
+    def cliente(self):
+        """Cliente da ObraOP."""
+        op = self.obra_op
+        return op.cliente if op else None
+
+    @property
+    def localizacao(self):
+        """Localização da ObraOP."""
+        op = self.obra_op
+        return op.localizacao if op else None
+
+    @property
+    def vidro_localizacao(self):
+        """Localização do vidro da ObraOP."""
+        op = self.obra_op
+        return op.vidro_localizacao if op else None
+
+    @property
+    def peso(self):
+        """Peso da ObraOP."""
+        op = self.obra_op
+        return op.peso if op else None
+
+    @property
+    def obra_obj(self):
+        """Retorna um objeto com codigo e nome da Obra da ObraOP."""
+        op = self.obra_op
+        if op and op.obra:
+            return type('ObraObj', (), {'codigo': op.obra.codigo, 'nome': op.obra.nome})()
+        return None
 
     def tempo_no_setor(self, codigo_setor):
         """Retorna o tempo (em minutos) que a OP ficou em um setor específico.
